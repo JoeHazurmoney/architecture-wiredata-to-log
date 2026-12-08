@@ -1,0 +1,35 @@
+[
+  {
+    "out": "event-in-siem.png",
+    "src": "event-list.png",
+    "box": [
+      832,
+      747,
+      2720,
+      928
+    ],
+    "note": "The one result row of the search for the followed event: time, the log line, host, source and sourcetype. Drops the Splunk header, the search bar, the field list and a product pop-up."
+  },
+  {
+    "out": "dashboard-top.png",
+    "src": "dash.png",
+    "box": [
+      304,
+      549,
+      3170,
+      1235
+    ],
+    "note": "The dashboard's top row (transfer status, receiver last heard, open gap events, reconciliation, time, audit trail) and the six-segment pipeline row. Drops the Splunk header and the charts below."
+  },
+  {
+    "out": "dashboard-segments.png",
+    "src": "dash.png",
+    "box": [
+      304,
+      2626,
+      3170,
+      3471
+    ],
+    "note": "The fault history table and the six per-segment tables. Drops everything above and the audit table below."
+  }
+]
