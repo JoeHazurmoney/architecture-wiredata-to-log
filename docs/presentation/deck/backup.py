@@ -1,15 +1,18 @@
-"""The divider and the 11 backup slides (B1 to B11), with their speaker notes.
+"""The divider and the 13 backup slides (B1 to B13), with their speaker notes.
 
 Each backup slide supports one core slide and still follows the deck's rules: one idea,
 a headline, at most five bullets and a visual. B11 (the glossary) supports no single slide.
-The slides sit in the order of the core slide they support.
+B1 to B10 sit in the order of the core slide they support. B12 and B13 were added after
+the glossary, so the older slide numbers did not move.
 """
 from pathlib import Path
 
+from PIL import Image
 from pptx.util import Inches, Pt
 
 from deck import diagrams
 from deck.primitives import (
+    CAPTION_H_IN,
     _style_run,
     _textbox,
     add_bullets,
@@ -364,8 +367,48 @@ Takeaway: Every term in the talk has a plain meaning, and they are all here.
     )
 
 
+def b12(prs) -> None:
+    notes = """
+This backs up slide 8. It shows how a log from another host reaches the log server.
+Each source host runs a forwarder. The forwarder sends to a log aggregator, which is Cribl in our lab.
+The aggregator puts the event and its host name into the text of a syslog message.
+rsyslog passes only that text to our sender. So the name of the rsyslog host never replaces the source host.
+The picture uses homepc as the example.
+
+Takeaway: The host name set at the source rides along all the way to the SIEM.
+"""
+    slide = _new(prs, 12, 8, "A log from another host keeps its host name", notes)
+    diagrams.host_path(slide, FULL_BOX)
+
+
+def b13(prs) -> None:
+    notes = """
+This backs up slide 8. It is a search in the lab's SIEM, run on 2026-12-10.
+It asks the enclave1 index for two source hosts. homepc is a Windows PC. wd2l-recv is a Linux VM, and here it is only a source.
+Each row keeps its own host name. Each also has the stream and number that our sender gave it.
+The rows share one stream, because they all went through the same sender.
+The log server's name, wd2l-logsrv, is nowhere in the host column.
+
+Takeaway: The SIEM shows where each log came from, not which server relayed it.
+"""
+    slide = _new(prs, 13, 8, "In the SIEM, each event names its own host", notes)
+    # Two strips of one screenshot, stacked: the search, then its results. Dropping the
+    # toolbar rows between them lets the text show larger.
+    strips = [_img("host-search.png"), _img("host-results.png")]
+    heights = []
+    for path in strips:
+        with Image.open(path) as image:
+            heights.append(FULL_BOX.width * image.height / image.width)
+    gap, caption_h = 0.12, CAPTION_H_IN
+    top = FULL_BOX.top + (FULL_BOX.height - sum(heights) - gap - caption_h) / 2
+    add_image(slide, strips[0], Box(FULL_BOX.left, top, FULL_BOX.width, heights[0]))
+    add_image(slide, strips[1],
+              Box(FULL_BOX.left, top + heights[0] + gap, FULL_BOX.width, heights[1] + caption_h),
+              caption="The lab SIEM's search and its results, 2026-12-10")
+
+
 def build_backup(prs) -> None:
     """Add the divider and the backup slides, in order."""
     divider(prs)
-    for build in (b01, b02, b03, b04, b05, b06, b07, b08, b09, b10, b11):
+    for build in (b01, b02, b03, b04, b05, b06, b07, b08, b09, b10, b11, b12, b13):
         build(prs)

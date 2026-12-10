@@ -9,13 +9,13 @@ from pptx.util import Emu
 from deck.theme import COLORS, SLIDE_H_IN, SLIDE_W_IN
 
 CORE_COUNT = 20
-BACKUP_COUNT = 11
+BACKUP_COUNT = 13
 MIN_BACKUP_NOTES_WORDS = 40
 MAX_BACKUP_NOTES_WORDS = 120
 MIN_BODY_PT = 14
 MIN_SMALL_PT = 12
 # Backup slide number -> the core slide it supports. B11 (the glossary) supports none.
-BACKUP_SUPPORTS = {1: 3, 2: 6, 3: 10, 4: 13, 5: 15, 6: 16, 7: 17, 8: 17, 9: 4, 10: 19}
+BACKUP_SUPPORTS = {1: 3, 2: 6, 3: 10, 4: 13, 5: 15, 6: 16, 7: 17, 8: 17, 9: 4, 10: 19, 12: 8, 13: 8}
 MAX_HEADLINE_WORDS = 12
 MAX_BULLETS = 5
 MAX_BULLET_WORDS = 9
@@ -319,8 +319,11 @@ def test_backup_text_is_never_tiny(prs):
 def test_backup_slides_sit_in_the_order_of_the_slides_they_support(prs):
     heads = [headline_of(s) for s in backup_slides(prs)]
     assert heads[0] == "The design rules, and why each one exists"
-    assert heads[-1] == "Glossary"
-    assert "supports" not in named(backup_slides(prs)[-1].shapes, "act")[0].text_frame.text
+    # B11 is the glossary. B12 and B13 were added after it, so older numbers did not move.
+    assert heads[10] == "Glossary"
+    assert "supports" not in named(backup_slides(prs)[10].shapes, "act")[0].text_frame.text
+    assert heads[11:] == ["A log from another host keeps its host name",
+                          "In the SIEM, each event names its own host"]
 
 
 def test_the_followed_event_keeps_one_identity(prs):

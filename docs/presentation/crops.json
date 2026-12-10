@@ -31,5 +31,27 @@
       3471
     ],
     "note": "The fault history table and the six per-segment tables. Drops everything above and the audit table below."
+  },
+  {
+    "out": "host-search.png",
+    "src": "host-kept-table.png",
+    "box": [
+      272,
+      222,
+      2400,
+      350
+    ],
+    "note": "The search bar of the search for two source hosts in index enclave1, run 2026-12-10. A product pop-up was hidden in the browser before the capture."
+  },
+  {
+    "out": "host-results.png",
+    "src": "host-kept-table.png",
+    "box": [
+      272,
+      592,
+      2400,
+      1170
+    ],
+    "note": "The result table of the same search: time, host, index, source, sourcetype, stream and number. Same source as host-search.png; drops the toolbar rows between them."
   }
 ]

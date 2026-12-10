@@ -53,6 +53,7 @@ CASES = [
       "verdict": "The receiver reports: event 1684 is missing."}),
     ("frame_layout", "frame_layout", {"fields": SAMPLE_FIELDS}),
     ("tap_detail", "tap_detail", {}),
+    ("host_path", "host_path", {}),
     ("checklist", "checklist", {"items": SAMPLE_CHECKS, "result": "Deliver it."}),
     ("journey", "journey", {"labels": STOPS}),
     ("staircase", "staircase", {"steps": SAMPLE_STEPS}),
@@ -203,6 +204,20 @@ def test_whole_path_steps_marks_one_to_eight_in_order():
             assert e1.left + e1.width < centre < e2.left
         else:
             assert e2.left <= centre <= e2.left + e2.width
+
+
+def test_host_path_keeps_one_host_name_across_every_hop():
+    group = drawn_group("host_path", {}, FULL_BOX)
+    hops = [named(group, f"hop:{n}") for n in range(1, 8)]
+    assert [h.text_frame.paragraphs[0].text for h in hops] == [
+        "Source host", "Forwarder", "Log aggregator", "rsyslog", "wd2l sender",
+        "wd2l receiver", "SIEM"]
+    assert [named(group, f"host:{n}").text_frame.text for n in range(1, 8)] == ["host=homepc"] * 7
+    assert "wd2l-logsrv" in hops[3].text_frame.text
+    # The one-way link sits between the sender and the receiver.
+    link = named(group, "arrow:link")
+    assert hops[4].left + hops[4].width <= link.left
+    assert link.left + link.width <= hops[5].left
 
 
 def test_two_outcomes_never_draws_an_arrow_to_silent_loss():
