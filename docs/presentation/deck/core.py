@@ -271,7 +271,8 @@ def slide_08(prs) -> None:
 Stop one is collect. This happens before our software is involved at all.
 
 At the top of the card is the command I typed. The logger command writes one line to the system log.
-The log server runs rsyslog, a standard Linux log service. It is our aggregator in the lab.
+The log server runs rsyslog, a standard Linux log service. It is the last hop before our sender.
+Other lab hosts reach it through an aggregator, and they keep their own host names.
 
 rsyslog wraps the line in a small JSON record. JSON is a plain text format of names and values.
 You can see the host name, the source, the type, and the index the event should go to.

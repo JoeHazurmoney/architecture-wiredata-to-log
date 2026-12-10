@@ -227,6 +227,7 @@ Frequent events, such as a client retrying a bad token, become one audit record 
 - The lab's `--maintenance` run stops and starts the sender in the planned order: two linked runs, 0 bytes unread, no gaps.
 - The lab's fault runs freeze the sender (`sender-hang`) and stop it cleanly (`sender-stop`), and the receiver places each correctly.
 - The test hosts ran the sender from the RPMs and from the container image, with rsyslog feeding it.
+- On the test hosts, an aggregator on another host fed rsyslog, and rsyslog fed the sender. The [log server guide](../deployment/log-server.md#an-aggregator-in-front-of-rsyslog) has the worked example. This setup can't send the auth token, so the sender ran without one.
 - Not tested: Cribl Stream or another aggregator on real hosts, a crash with a persistent queue in place, and the egress firewall against a real tap.
 
 ## Where the detail lives

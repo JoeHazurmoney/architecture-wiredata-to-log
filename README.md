@@ -173,6 +173,10 @@ been deployed on AlmaLinux 10, with rsyslog as the aggregator and Splunk as the 
   in for the tap and fiber;
 * two FIPS-mode virtual machines on a port-mirrored virtual switch, running the native packages.
 
+On those hosts, events from a Linux host and a Windows host also crossed by way of an aggregator
+(Cribl Stream) and rsyslog, and reached the SIEM under their own host names
+([log-server.md](docs/deployment/log-server.md#an-aggregator-in-front-of-rsyslog)).
+
 Not yet verified: the physical tap, switch and fiber, and a log retention server. The deployment
 guides list the checks for each.
 

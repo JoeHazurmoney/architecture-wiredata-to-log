@@ -256,6 +256,162 @@ documentation; check them against your version.
 * **Replay**: a Filesystem or S3 collector over the retention data, run for the time window you
   need, routed to the TCP JSON destination only.
 
+### An aggregator in front of rsyslog
+
+Sometimes the log aggregator runs on a different host from the sender. The sender listens only on
+`127.0.0.1:10070`, so the aggregator can't reach it. In that case, rsyslog on the log server can be
+the last hop. The aggregator sends syslog to rsyslog, and rsyslog hands each message to the sender.
+
+```
+hosts -> aggregator -> syslog over TCP -> rsyslog on the log server -> 127.0.0.1:10070 -> sender
+```
+
+The trick is to send the sender's JSON line as the syslog message text. rsyslog then passes that text
+on unchanged. So each event keeps the `host`, `source`, `sourcetype`, `index` and `_time` the
+aggregator set. The syslog header's host doesn't matter, and the log server's name never replaces it.
+
+This setup was tested with Cribl Stream and rsyslog 8 on a RHEL-family log server. The names and
+addresses below are examples:
+
+| Example | Meaning |
+|---|---|
+| `logserver.example.com`, `192.0.2.10` | The log server's normal Enclave 1 address. Never the egress NIC. |
+| `192.0.2.20` | The aggregator's address. |
+| `601/tcp` | The port rsyslog listens on for the aggregator. |
+| `example_index` | The index the events should land in on the Enclave 2 side. |
+
+#### Aggregator: Cribl Stream
+
+**Pipeline.** Add one Eval function. It builds the sender's JSON line and puts it in the field
+`message`:
+
+| Name | Value expression |
+|---|---|
+| `message` | `JSON.stringify({_time: _time, host: host, source: source, sourcetype: sourcetype, index: 'example_index', _raw: _raw})` |
+
+- Why `message`: Cribl's Syslog destination sends `message` as the syslog text when the field exists.
+  Otherwise it sends `_raw`.
+- Why set `index` here: the line crosses as is, so the index must already be right. Set it to an index
+  the Enclave 2 HEC token may write.
+- `_time` stays the event's own time, as epoch seconds. A decimal part is fine.
+- `JSON.stringify` turns line breaks inside `_raw` into `\n`. So each event stays one line.
+- To carry more fields, add them to the object and name them with the sender's `--extra-field`.
+
+**Destination: Syslog.**
+
+| Setting | Value | Why |
+|---|---|---|
+| Protocol | TCP | UDP can lose events and cuts large ones. |
+| Address, port | `logserver.example.com`, `601` | Use the name if the log server's address can change. |
+| Message format | RFC 5424 | rsyslog parses it by default. |
+| Timestamp format | ISO 8601 | Keeps the header's time zone. The sender reads `_time` from the JSON anyway. |
+| Octet-count framing | On | Each message's length goes first, so line breaks can't split a message. |
+| Load balancing | Off | There is one log server. |
+| Backpressure behavior | Persistent queue | The queue holds events while rsyslog or the network is down. |
+
+- If this destination is a second copy, set the queue to **drop** when full. Then a log server outage
+  can never hold up your main output.
+- If this is the only way to Enclave 2, set it to **block** instead. Then nothing is lost while the
+  queue is full.
+
+**Route.** Send what should cross to this pipeline and destination. Filter here, in Enclave 1. Two
+examples:
+
+- Only some hosts and sources:
+  `['web01','app02'].includes(host) && ['/var/log/messages'].includes(source)`
+- A copy, while the events also go somewhere else: turn **Final** off. Each event then also goes on
+  to the next route.
+
+#### Log server: rsyslog
+
+Put this in its own file, for example `/etc/rsyslog.d/91-aggregator.conf`. Keep it apart from the
+file that forwards the log server's own logs. Then each part can change on its own.
+
+```
+# Allow messages up to 1 MB. The default of 8 KB cuts long Windows events.
+global(maxMessageSize="1048576")
+
+module(load="imtcp")
+
+# Forward only the message text: the sender's JSON line.
+template(name="aggregator_msg" type="list") {
+    property(name="msg")
+}
+
+ruleset(name="from_aggregator") {
+    action(type="omfwd" target="127.0.0.1" port="10070" protocol="tcp"
+           TCP_Framing="traditional" template="aggregator_msg"
+           queue.type="LinkedList" queue.filename="from_aggregator"
+           queue.maxDiskSpace="1g" queue.saveOnShutdown="on"
+           action.resumeRetryCount="-1")
+}
+
+input(type="imtcp" address="192.0.2.10" port="601"
+      ruleset="from_aggregator" maxFrameSize="1048576")
+```
+
+Why each part is there:
+
+- **`maxMessageSize`.** rsyslog cuts messages longer than this. Windows events with long XML can pass
+  8 KB. Set it at least as large as the sender's `--max-event`, or lower that instead. The setting
+  applies to every input. It was tested from a drop-in file on rsyslog 8.2510. If messages still stop
+  at 8 KB, move the line to the top of `/etc/rsyslog.conf`.
+- **`imtcp`.** TCP keeps order and tells the aggregator when rsyslog is down. It also reads the
+  octet-count framing.
+- **The template.** `msg` is the message text after the RFC 5424 header. That is the JSON line, so
+  the header never reaches the sender.
+- **The ruleset.** Messages from the aggregator run only this ruleset. They don't reach the default
+  rules, so they don't fill `/var/log/messages`. And they never mix with the log server's own logs.
+- **`omfwd` to `127.0.0.1:10070`.** That is the sender's listener. Traditional framing ends each
+  message with a line break, which is the one-JSON-object-per-line format the sender reads.
+- **The disk-assisted queue.** It holds messages while the sender restarts. `saveOnShutdown` keeps
+  them on disk across an rsyslog restart. `resumeRetryCount="-1"` means rsyslog never gives up.
+  Give the queue its own `queue.filename`, so it doesn't share files with other actions.
+- **`address` on the input.** rsyslog listens only on the log server's normal address. It never
+  listens on the egress NIC or on all addresses. An `address` can also be a host name. rsyslog
+  looks it up once, at start.
+- **`maxFrameSize`.** It must be at least as large as the biggest message. A bigger frame makes imtcp
+  stop using octet counting and split on line breaks instead. The default is 200,000 bytes.
+
+Check the file before you restart rsyslog:
+
+```bash
+rsyslogd -N1 -f /etc/rsyslog.d/91-aggregator.conf
+rsyslogd -N1
+systemctl restart rsyslog
+ss -ltn 'sport = :601'      # should show 192.0.2.10:601, not 0.0.0.0:601
+```
+
+#### Firewall and SELinux on the log server
+
+- Open the port in the zone of the normal Enclave 1 NIC only. Allow only the aggregator if you can:
+
+  ```bash
+  firewall-cmd --permanent --zone=public \
+    --add-rich-rule='rule family="ipv4" source address="192.0.2.20/32" port port="601" protocol="tcp" accept'
+  firewall-cmd --reload
+  ```
+
+  The egress NIC's firewall stays as it is. It allows only the one wd2l flow.
+- SELinux already lets rsyslog listen on TCP 601. It is a standard syslog port (`syslogd_port_t`).
+  For any other port, label it first:
+  `semanage port -a -t syslogd_port_t -p tcp <port>`.
+
+#### Limits to know
+
+- **No auth token.** rsyslog can't send the sender's `authToken` first line. So the sender must run
+  without `--auth-token-file` for this setup. The localhost-only listener and the firewall then guard
+  the sender.
+- **Delivery isn't proven end to end.** Each hop confirms only to the next. Use the sender's and the
+  receiver's counters, and a test event, to check the whole path.
+- **The hop between the aggregator and the log server is plain TCP.** Add TLS on both sides if that
+  network isn't trusted. This example was tested without it.
+- **A host name in `address` is looked up once.** If the name doesn't resolve when rsyslog starts,
+  the input is missing until the next restart. The log server's own logging still works.
+- **Check it end to end.** Send a test line from one source host. In the Enclave 2 SIEM, it should
+  show that host's name, its source and sourcetype, its own time, and the `wd2l_stream` and
+  `wd2l_seq` fields.
+
 ## 6. Check Enclave 1 end to end
 
 ```bash
