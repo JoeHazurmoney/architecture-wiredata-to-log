@@ -16,7 +16,7 @@ the C library, Python, OpenSSL and whatever else the base brings. Every package 
 What wd2l needs from a base is small:
 
 * **Python ≥ 3.9 and its standard library.** wd2l has no other dependencies, and the
-  [accreditation notes](../accreditation-notes.md) count that as a security property. The image
+  [accreditation notes](../design/accreditation-notes.md) count that as a security property. The image
   should keep it: the runtime is Python, the standard library and the C libraries they need.
 * **OpenSSL, for two things.** HTTPS to the SIEM, and SHA-256, which every frame and audit
   record uses.
@@ -290,7 +290,7 @@ they change with every rebuild and every new disclosure.
 * **Why.** It's the system owner's decision. The older release is always the one the latest just
   replaced, and a rescan of it no longer reopens a finding the latest fixed (#239).
 * **What it costs.** A CVE disclosed just after a rescan is found up to a month later, instead of a
-  week. The patch timelines in `docs/releasing.md` still count from the issue. Every pull request
+  week. The patch timelines in `docs/supply-chain/releasing.md` still count from the issue. Every pull request
   and release scans with fresh data, and a rescan can be run by hand at any time.
 
 ## Action items

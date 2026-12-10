@@ -137,6 +137,6 @@ Send them:
 
 * [Containers: upgrade and roll back](../deployment/containers.md#upgrade-and-roll-back).
 * [ADR-0005: Quadlet](../decisions/0005-quadlet.md): why rolling back means naming the previous image.
-* [Operations: routine](../operations.md#routine): why the state files stay.
+* [Operations: routine](../operations/operations.md#routine): why the state files stay.
 * [Design: deployment and packaging](../design/10-deployment-and-packaging.md) and [failure modes and recovery](../design/12-failure-modes-and-recovery.md).
 * [Upgrade the sender and receiver](upgrade-the-sender-and-receiver.md) and [Back up and rebuild a host](back-up-and-rebuild-a-host.md).

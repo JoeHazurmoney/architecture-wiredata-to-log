@@ -8,7 +8,7 @@ status: stable
 
 # 07. Audit records and health
 
-This page explains how wd2l keeps evidence of what it did and shows where a fault is. It is for designers, reviewers, assessors and the level 2 engineering team. Pages 04 to 06 describe the sender, the receiver and loss detection, which produce the records. Page 08 covers how the records reach the SIEM. Page 09 covers time. The full field lists and the audit event catalog stay in [audit-and-health.md](../audit-and-health.md). This page gives the reasons behind them.
+This page explains how wd2l keeps evidence of what it did and shows where a fault is. It is for designers, reviewers, assessors and the level 2 engineering team. Pages 04 to 06 describe the sender, the receiver and loss detection, which produce the records. Page 08 covers how the records reach the SIEM. Page 09 covers time. The full field lists and the audit event catalog stay in [audit-and-health.md](audit-and-health.md). This page gives the reasons behind them.
 
 ## The problem
 
@@ -57,7 +57,7 @@ A record the file could not hold is still forwarded, with `n`, `prev_hash` and `
 
 ## The audit event catalog, in summary
 
-The catalog lists what is worth recording. It falls into six groups. Section 4 of [audit-and-health.md](../audit-and-health.md#4-audit-event-catalog) has every event and its fields.
+The catalog lists what is worth recording. It falls into six groups. Section 4 of [audit-and-health.md](audit-and-health.md#4-audit-event-catalog) has every event and its fields.
 
 | Group | Events | Why these |
 |---|---|---|
@@ -119,7 +119,7 @@ The receiver sees nearly every signal: its own NIC, its capture, its SIEM output
 | `e2-receiver` | Receiver | `gap` records by reason, `reasm_expired`, `packet_age_s`, `frame_age_s` |
 | `e2-siem` | Receiver | `hec_spool_files`, `hec_spool_bytes`, `hec_queue`, `hec_posts_failed`, `hec_rejected_events`, `output_dropped` |
 
-The decision rules that turn these signals into a verdict are in [audit-and-health.md](../audit-and-health.md#10-where-is-the-fault-the-rules). The dashboard that draws them is in [state-of-health.md](../state-of-health.md). Page 12 uses the rules to describe each failure.
+The decision rules that turn these signals into a verdict are in [audit-and-health.md](audit-and-health.md#10-where-is-the-fault-the-rules). The dashboard that draws them is in [state-of-health.md](../operations/state-of-health.md). Page 12 uses the rules to describe each failure.
 
 One honest limit comes from the one-way link. While nothing reaches Enclave 2, it cannot tell "sender down" from "fiber cut". Rule 3 names that pair. After the link returns, an unchanged `boot` in the heartbeat shows that the sender stayed up.
 
@@ -141,7 +141,7 @@ An auditor needs to know that nobody changed the trail after the fact. The desig
 
 Files are named `audit-<UTC start>.jsonl` in `/var/log/wd2l`. A new file starts past 64 MiB, after a short write, and when space returns. Nothing is renamed or truncated, so no rotation tool is involved. That matters: a rotation tool is another thing that can lose records. The seal timer also deletes files last written more than 366 days ago, which gives the one-year retention.
 
-**Failure response.** If the audit file cannot be written, the process keeps transferring. Stopping would lose data that cannot be sent again. The record is still forwarded, unchained. Health shows `audit_ok=false`. When writing works again, an `audit_failure` record with `reason=recovered` says how many records were `missed`. Below `--audit-min-free-mb` (256 MB), every write counts as failed, so audit files never take the room that the state file, the spool and the archive need. The security owner confirms this choice (open item 2 in the [accreditation notes](../accreditation-notes.md#open-items-for-the-security-and-system-owners)).
+**Failure response.** If the audit file cannot be written, the process keeps transferring. Stopping would lose data that cannot be sent again. The record is still forwarded, unchained. Health shows `audit_ok=false`. When writing works again, an `audit_failure` record with `reason=recovered` says how many records were `missed`. Below `--audit-min-free-mb` (256 MB), every write counts as failed, so audit files never take the room that the state file, the spool and the archive need. The security owner confirms this choice (open item 2 in the [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners)).
 
 **What the chain does not do.** It is not a keyed hash. Someone with root on the host could rebuild a whole chain. The copies off the host, the chain head in the SIEM and the auditd rules are what make that visible. A keyed hash (HMAC) per record and a separate backup copy are not built. The design leaves room for them.
 
@@ -168,7 +168,7 @@ Audit files stay under 2 GB a year per side even with heavy loss, which is why t
 - Time stamps are only as good as the clocks. Page 09 covers this.
 - A permanent gap (events lost before the capture NIC) can only be re-sent from Enclave 1 under new numbers. The old stream then never balances. Open item 7 in the accreditation notes offers two ways to close it.
 - Several settings are decisions for the security and system owners. They are the list of audited events, the failure response, the time thresholds and the auditor role. They also include the 1-year home for Enclave 1's files and the retention period. The accreditation notes list them with the default each takes until decided.
-- Some frameworks ask for more than is built, such as a keyed hash or a separate backup copy. Section 11 of [audit-and-health.md](../audit-and-health.md) maps the built controls to two example frameworks.
+- Some frameworks ask for more than is built, such as a keyed hash or a separate backup copy. Section 11 of [audit-and-health.md](audit-and-health.md) maps the built controls to two example frameworks.
 
 ## What the lab proved
 
@@ -178,10 +178,10 @@ The lab did not test the restricted SIEM role or the retention-server copy again
 
 ## Where the detail lives
 
-- [audit-and-health.md](../audit-and-health.md): the full design, field lists, catalog, rules and sizes.
-- [state-of-health.md](../state-of-health.md): the dashboard and how to read it.
-- [operations.md](../operations.md): health record tables, alerts and the audit trail alert.
-- [accreditation-notes.md](../accreditation-notes.md): the open items.
+- [audit-and-health.md](audit-and-health.md): the full design, field lists, catalog, rules and sizes.
+- [state-of-health.md](../operations/state-of-health.md): the dashboard and how to read it.
+- [operations.md](../operations/operations.md): health record tables, alerts and the audit trail alert.
+- [accreditation-notes.md](accreditation-notes.md): the open items.
 - [Daily health check](../runbooks/daily-health-check.md): what the level 1 admin team looks at each day.
 - Code: `wd2l/audit.py`, `wd2l/audit_report.py`, `wd2l/reconcile.py`, `wd2l/hostinfo.py`, `deploy/common/wd2l-audit-seal.sh`, `deploy/common/wd2l-audit-seal.service`, `deploy/common/wd2l-audit-seal.timer`.
 - Neighbouring pages: [08. SIEM delivery](08-siem-delivery.md), [09. Time](09-time.md), [12. Failure modes and recovery](12-failure-modes-and-recovery.md).

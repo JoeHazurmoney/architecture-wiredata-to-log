@@ -2,17 +2,17 @@
 
 A release is RPMs for RHEL 9 and RHEL 10, the wheel and sdist, and a signed container image on
 the FIPS variant of Red Hat Hardened Images. Every file can be checked offline, inside an
-enclave. Why it is built this way: [ADR-0004](decisions/0004-container-base-image.md) (the base
-image), [ADR-0005](decisions/0005-quadlet.md) (running it under systemd) and
-[ADR-0006](decisions/0006-release-artifacts-and-signing.md) (the artifacts and how they are
-signed), [ADR-0008](decisions/0008-release-manifest.md) (the release manifest), and
-[ADR-0009](decisions/0009-sbom-content.md) and [ADR-0010](decisions/0010-sbom-generator.md) (the
-SBOMs, and the tool that makes them), and [ADR-0011](decisions/0011-vulnerability-scanners.md)
+enclave. Why it is built this way: [ADR-0004](../decisions/0004-container-base-image.md) (the base
+image), [ADR-0005](../decisions/0005-quadlet.md) (running it under systemd) and
+[ADR-0006](../decisions/0006-release-artifacts-and-signing.md) (the artifacts and how they are
+signed), [ADR-0008](../decisions/0008-release-manifest.md) (the release manifest), and
+[ADR-0009](../decisions/0009-sbom-content.md) and [ADR-0010](../decisions/0010-sbom-generator.md) (the
+SBOMs, and the tool that makes them), and [ADR-0011](../decisions/0011-vulnerability-scanners.md)
 (the vulnerability scanners).
 
 ## How a release is built
 
-A version tag starts [`release.yml`](../.github/workflows/release.yml). It runs every check
+A version tag starts [`release.yml`](../../.github/workflows/release.yml). It runs every check
 again from the tag, publishes, and stops at a **draft** release. A person reviews the draft and
 publishes it.
 
@@ -36,29 +36,29 @@ for linux/amd64 and linux/arm64, each natively on its own GitHub-hosted runner, 
 check below runs for both. What each job
 proves:
 
-* **tests** ([`tests.yml`](../.github/workflows/tests.yml)): the unit tests pass on Python 3.9
-  and 3.12, and the namespace lab passes ([running-the-lab.md](running-the-lab.md)). A skipped
-  test fails the run (`WD2L_NO_SKIPS=1`, [`tests/conftest.py`](../tests/conftest.py)), so a
+* **tests** ([`tests.yml`](../../.github/workflows/tests.yml)): the unit tests pass on Python 3.9
+  and 3.12, and the namespace lab passes ([running-the-lab.md](../lab/running-the-lab.md)). A skipped
+  test fails the run (`WD2L_NO_SKIPS=1`, [`tests/conftest.py`](../../tests/conftest.py)), so a
   missing tool or package can't turn tests off. The test runner is hash-pinned
-  ([`packaging/ci/test-requirements.txt`](../packaging/ci/test-requirements.txt); the 3.9 leg
-  uses [`packaging/ci-py39/`](../packaging/ci-py39/test-requirements.txt), since pytest 9 needs
+  ([`packaging/ci/test-requirements.txt`](../../packaging/ci/test-requirements.txt); the 3.9 leg
+  uses [`packaging/ci-py39/`](../../packaging/ci-py39/test-requirements.txt), since pytest 9 needs
   3.10).
 * **lint**: hadolint and Trivy accept both Containerfiles. Every `FROM` in the shipped one is a
   Hardened Image, a FIPS variant, pinned by digest; every `FROM` in `Containerfile.ubi9` is UBI
-  9, pinned the same way ([`check_containerfile.py`](../packaging/container/check_containerfile.py)).
+  9, pinned the same way ([`check_containerfile.py`](../../packaging/container/check_containerfile.py)).
 * **base-verify**: each base image carries Red Hat's signature, SLSA provenance from Red Hat's
   build pipeline, and an SBOM for each platform, all for the pinned digest. The result is
-  `base-image-record.json` ([`base_record.py`](../packaging/container/base_record.py), keys in
-  [`packaging/container/keys/`](../packaging/container/keys/README.md)).
-* **wheel**: the wheel and sdist, built once ([`build-dist.sh`](../packaging/build-dist.sh))
+  `base-image-record.json` ([`base_record.py`](../../packaging/container/base_record.py), keys in
+  [`packaging/container/keys/`](../../packaging/container/keys/README.md)).
+* **wheel**: the wheel and sdist, built once ([`build-dist.sh`](../../packaging/build-dist.sh))
   with hash-pinned build tools
-  ([`packaging/build-tools/requirements.txt`](../packaging/build-tools/requirements.txt), no
-  isolated build environment) and checked ([`check_dist.py`](../packaging/check_dist.py)).
+  ([`packaging/build-tools/requirements.txt`](../../packaging/build-tools/requirements.txt), no
+  isolated build environment) and checked ([`check_dist.py`](../../packaging/check_dist.py)).
   setuptools ignores `SOURCE_DATE_EPOCH` for the sdist, so
-  [`normalize_sdist.py`](../packaging/normalize_sdist.py) sets the commit's time, root as the
+  [`normalize_sdist.py`](../../packaging/normalize_sdist.py) sets the commit's time, root as the
   owner and plain modes on its members. Neither file depends on the checkout's times or the
   builder's umask.
-* **build**: the image from that wheel ([`build.sh`](../packaging/container/build.sh)).
+* **build**: the image from that wheel ([`build.sh`](../../packaging/container/build.sh)).
 * **reproducible**: a second build from the same inputs, by the same script, gives the same
   wheel and sdist, byte for byte, and the same image ID. Any difference fails the run, and the
   log shows what differs: the archive members, or the image's config and files.
@@ -66,10 +66,10 @@ proves:
   setuid file, the FIPS crypto policy, the base's RPM database byte for byte, wd2l's files
   exactly as in the wheel and nothing else beside them, and each command in `/usr/bin` runs
   its entry point with the image's Python
-  ([`check_image.py`](../packaging/container/check_image.py)).
+  ([`check_image.py`](../../packaging/container/check_image.py)).
 * **vuln-scan**: Grype and Trivy record every finding, and what each scanner covered
-  ([`vuln_gate.py`](../packaging/container/vuln_gate.py),
-  [ADR-0011](decisions/0011-vulnerability-scanners.md)). Findings never fail the build. A
+  ([`vuln_gate.py`](../../packaging/container/vuln_gate.py),
+  [ADR-0011](../decisions/0011-vulnerability-scanners.md)). Findings never fail the build. A
   finding both scanners report is shown once, with both named. A finding one reported and the
   other, covering that kind of package, didn't is listed for a person to look at. Every warning
   either scanner logs, and each scanner without data for the image's OS, is raised on the run
@@ -78,19 +78,19 @@ proves:
   ([Security review](#security-review)). A pull request or a release pauses; a push to `main`
   records without pausing.
 * **sbom**: Syft's SPDX and CycloneDX SBOMs of the image, every file listed and the image named
-  as it's published, completed by [`sbom_enrich.py`](../packaging/container/sbom_enrich.py):
+  as it's published, completed by [`sbom_enrich.py`](../../packaging/container/sbom_enrich.py):
   * each component's supplier, by rule;
   * wd2l's files, each checked against the wheel;
   * a hash on each component: an RPM's header SHA-256, from the image's own RPM database, and
     for wd2l the wheel's SHA-256;
   * the author and when the SBOM was made.
 
-  A gap fails the run ([ADR-0009](decisions/0009-sbom-content.md)). The image's SBOM must be the
-  base's, plus wd2l, less pip ([`sbom_diff.py`](../packaging/container/sbom_diff.py)).
+  A gap fails the run ([ADR-0009](../decisions/0009-sbom-content.md)). The image's SBOM must be the
+  base's, plus wd2l, less pip ([`sbom_diff.py`](../../packaging/container/sbom_diff.py)).
 * **functional**: the lab passes with the sender and receiver running from the image.
 * **The comparison image** (`base-verify-ubi9`, `ubi9-build`, `ubi9-checks`, `ubi9-scan`): the same
   wheel on UBI 9, amd64 only, for comparison, not deployment
-  ([ADR-0004's amendment](decisions/0004-container-base-image.md#amendment-2026-10-18-a-comparison-image-on-ubi-9-192)).
+  ([ADR-0004's amendment](../decisions/0004-container-base-image.md#amendment-2026-10-18-a-comparison-image-on-ubi-9-192)).
   * UBI 9's Red Hat signature, and the SBOM Red Hat signs on its amd64 image. Red Hat publishes
     no provenance for UBI 9.
   * The same image ID again on a fresh runner.
@@ -100,16 +100,16 @@ proves:
   Its findings are shown in the run's summary and never pause it.
 * **fips-tests**: the whole test suite passes in the FIPS builder image, again with none
   skipped.
-* **rpm** ([`rpm.yml`](../.github/workflows/rpm.yml)): the RPMs build on UBI 9 and UBI 10
-  ([`build-rpms.sh`](../packaging/rpm/build-rpms.sh)), and install cleanly on a fresh system,
-  over a manual install, and as an upgrade ([`install-test.sh`](../packaging/rpm/install-test.sh)).
-* **publish** ([`publish.yml`](../.github/workflows/publish.yml), tags only): pushes one image
+* **rpm** ([`rpm.yml`](../../.github/workflows/rpm.yml)): the RPMs build on UBI 9 and UBI 10
+  ([`build-rpms.sh`](../../packaging/rpm/build-rpms.sh)), and install cleanly on a fresh system,
+  over a manual install, and as an upgrade ([`install-test.sh`](../../packaging/rpm/install-test.sh)).
+* **publish** ([`publish.yml`](../../.github/workflows/publish.yml), tags only): pushes one image
   index for both platforms, and checks it holds exactly the two images that were tested
-  ([`image_index.py`](../packaging/release/image_index.py)); copies the base images, with their
+  ([`image_index.py`](../../packaging/release/image_index.py)); copies the base images, with their
   signatures, SBOMs, provenance and sources, to `ghcr.io/joehazurmoney/wd2l-base/python`; signs
   the index and each platform image, each platform image also in cosign's older `.sig` format,
   which Podman's signature policy reads; attaches our SLSA provenance
-  ([`provenance.py`](../packaging/release/provenance.py)) and the base record to all three, and
+  ([`provenance.py`](../../packaging/release/provenance.py)) and the base record to all three, and
   each platform's SBOM and scan results to its own image; and saves each platform's image, with
   its signatures and attestations, as `wd2l-<version>-image-<arch>-oci.tar`.
   * **The comparison image, `ghcr.io/joehazurmoney/wd2l-ubi9`:** the same, for its one image.
@@ -124,16 +124,16 @@ proves:
   for the comparison image.
 * **assets**: every release file, and three more SBOMs, each in SPDX and CycloneDX:
   `wd2l-<version>-rpms-el9`, `-rpms-el10` and `-python`
-  ([`package_sbom.py`](../packaging/release/package_sbom.py)). They're made from the release's
+  ([`package_sbom.py`](../../packaging/release/package_sbom.py)). They're made from the release's
   own RPMs, wheel and sdist: each package's files and digests, what each RPM needs from the
   host, and the tools that built the Python package. Then `wd2l-<version>-sbom.html`: the SBOMs
   and scan results of both platforms, of the comparison image and of those packages, as one page
   with a tab for each and a table comparing them, that opens offline
-  ([`sbom_report.py`](../packaging/release/sbom_report.py)); the changelog (git-cliff,
-  [`cliff.toml`](../cliff.toml)), a full-history `git bundle` of the source, and `verify-release`
-  ([`verify_release.py`](../packaging/release/verify_release.py)); then the **release manifest**
-  ([`manifest.py`](../packaging/release/manifest.py),
-  [ADR-0008](decisions/0008-release-manifest.md)), then `SHA256SUMS` over them all, made once for
+  ([`sbom_report.py`](../../packaging/release/sbom_report.py)); the changelog (git-cliff,
+  [`cliff.toml`](../../cliff.toml)), a full-history `git bundle` of the source, and `verify-release`
+  ([`verify_release.py`](../../packaging/release/verify_release.py)); then the **release manifest**
+  ([`manifest.py`](../../packaging/release/manifest.py),
+  [ADR-0008](../decisions/0008-release-manifest.md)), then `SHA256SUMS` over them all, made once for
   the two jobs below.
   * **What the manifest lists:**
     * the commit;
@@ -145,7 +145,7 @@ proves:
     * the image and its bases;
     * the pinned actions and tool images;
     * the approvals so far.
-  * **How it's checked:** against [its schema](../packaging/release/release-manifest.schema.json),
+  * **How it's checked:** against [its schema](../../packaging/release/release-manifest.schema.json),
     and an invalid one fails the run. `wd2l-<version>-release-manifest.json` is the
     authoritative copy; `.md` is the readable view (the customer's version description), shown
     in the run's summary for whoever approves the `release` gate. `.html` is the same view as a
@@ -158,12 +158,12 @@ proves:
   * **A self-check:** last, the job runs the `verify-release` it ships against its own files,
     the way a customer would. The signature check is skipped there, because signing comes
     later.
-* **attest** ([`attest.yml`](../.github/workflows/attest.yml), tags only): GitHub build
+* **attest** ([`attest.yml`](../../.github/workflows/attest.yml), tags only): GitHub build
   provenance (SLSA Build Level 3) for every file, the image index and each platform image, and
   keyless signatures on all three. It is the only workflow that gets an OIDC token, so the build steps can't reach
-  what signs the provenance ([ADR-0007](decisions/0007-slsa-build-l3.md)).
+  what signs the provenance ([ADR-0007](../decisions/0007-slsa-build-l3.md)).
 * **release**: `SHA256SUMS` signed with our key; the notes
-  ([`notes.py`](../packaging/release/notes.py)), generated in full: the summary and the issues
+  ([`notes.py`](../../packaging/release/notes.py)), generated in full: the summary and the issues
   resolved from the manifest, then how to install and verify; the draft release, with
   `wd2l-<version>-attestations.jsonl`, the GitHub attestations for offline checks.
 
@@ -192,23 +192,23 @@ subject and its description as the body, unchanged. So:
   `build`, `ci`, `test`, `refactor`, `perf`, `chore`, `revert`. Examples:
   `fix(receiver): keep the spool on a full disk`, `chore(release): 1.0.0`.
 * **The description says which issue it closes**: `Closes #N`, as the
-  [PR template](../.github/pull_request_template.md) starts. That line lands in the commit too,
+  [PR template](../../.github/pull_request_template.md) starts. That line lands in the commit too,
   so the link survives in git history alone.
 
 Three layers enforce the title:
-* **Blocking:** [`pr-title.yml`](../.github/workflows/pr-title.yml) checks it on every PR, and
+* **Blocking:** [`pr-title.yml`](../../.github/workflows/pr-title.yml) checks it on every PR, and
   `main`'s ruleset requires that check.
 * **What lands:** the squash setting lands the checked title unchanged.
 * **Warn only:** `tests.yml`'s `landed-title` job checks what landed on `main` and warns, for a
   title edited after the check passed.
 
-All three use one script, [`check_title.py`](../packaging/ci/check_title.py). Dependabot's
+All three use one script, [`check_title.py`](../../packaging/ci/check_title.py). Dependabot's
 titles follow it too (`build(deps): bump …`). The changelog in each release groups the
-commits by these types ([`cliff.toml`](../cliff.toml)). Commits from before the convention are
+commits by these types ([`cliff.toml`](../../cliff.toml)). Commits from before the convention are
 grouped by pattern instead.
 
 **Issues** carry one category label, which groups them in the release manifest
-([ADR-0008](decisions/0008-release-manifest.md)): `enhancement`, `bug`, `security`,
+([ADR-0008](../decisions/0008-release-manifest.md)): `enhancement`, `bug`, `security`,
 `documentation`, `dependencies` or `release`. `retroactive` marks an issue recorded after its
 work had merged. It's linked from that PR's description and dated by the PR's merge.
 
@@ -297,7 +297,7 @@ names as served.
 * **The signing key.** The security owner makes it on a trusted machine with Podman, in a
   checkout of this repository. The private key never leaves that machine except into the
   `release` environment's secrets
-  ([ADR-0006, key management](decisions/0006-release-artifacts-and-signing.md#key-management)).
+  ([ADR-0006, key management](../decisions/0006-release-artifacts-and-signing.md#key-management)).
   `packaging/ci/tool` runs the pinned `hi/cosign` image as your own user, so it can write the
   key files here:
 
@@ -429,18 +429,18 @@ is the key check ("verified against the specified public key", or `verify-blob`'
 and exit status 0.
 
 The RPMs aren't GPG-signed. `SHA256SUMS`, signed, covers them
-([ADR-0006](decisions/0006-release-artifacts-and-signing.md)). On a host that sets
+([ADR-0006](../decisions/0006-release-artifacts-and-signing.md)). On a host that sets
 `localpkg_gpgcheck=1` in `/etc/dnf/dnf.conf` (the RHEL STIG does), `dnf install` refuses them:
 after the checks above pass, install with `--nogpgcheck`, with the security owner's approval.
 
-Then install as the deployment guides say: [log server](deployment/log-server.md),
-[receiver](deployment/receiver.md), or [containers](deployment/containers.md).
+Then install as the deployment guides say: [log server](../deployment/log-server.md),
+[receiver](../deployment/receiver.md), or [containers](../deployment/containers.md).
 
 ## GitHub build provenance, offline
 
 Optional, on top of the checks above. It shows the files were built by this repository's
 `attest.yml`, from the release tag, on GitHub's hosted runners (SLSA Build Level 3,
-[ADR-0007](decisions/0007-slsa-build-l3.md)).
+[ADR-0007](../decisions/0007-slsa-build-l3.md)).
 
 **What to carry in, besides the release:**
 
@@ -469,7 +469,7 @@ image (the release notes list all three).
 
 **The keyless signature on the image.** This is for cosign, and for admission controllers that
 read Sigstore bundles and trust Sigstore's public instance. Podman's own policy checks our key's
-signature instead ([containers.md](deployment/containers.md#signature-policy-registry-pulls)).
+signature instead ([containers.md](../deployment/containers.md#signature-policy-registry-pulls)).
 Pin the repository as well as the identity: any repository can call a public reusable workflow.
 
 ```bash
@@ -547,10 +547,10 @@ a pin. The pins differ in what they reach:
   when its pipeline is green, including a new base with no security fix in it: small, regular
   moves keep each one reviewable, and keep a fix one step away when it's needed. The base moves
   by digest only, the builder and the runtime in one PR: its Python version is a decision
-  ([ADR-0004](decisions/0004-container-base-image.md)), so `dependabot.yml` ignores new minor
+  ([ADR-0004](../decisions/0004-container-base-image.md)), so `dependabot.yml` ignores new minor
   and major versions of `hi/python`.
 * **A fixable High or Critical in a released image.** The monthly rescan
-  ([`image-rescan.yml`](../.github/workflows/image-rescan.yml)), on the 1st at 06:17 UTC, rescans
+  ([`image-rescan.yml`](../../.github/workflows/image-rescan.yml)), on the 1st at 06:17 UTC, rescans
   the latest and the previous full release (not pre-releases) with fresh vulnerability data, each by the image digest its
   manifest records, and opens an issue for each one that needs a review (or comments on its
   open issue). The issue is labelled `security` and `bug`, so until it's closed, each
@@ -576,14 +576,14 @@ a pin. The pins differ in what they reach:
   exception so the next PRs don't pause for the same finding.
 * **Before every release** ([Cutting a release](#cutting-a-release), step 1): the base is the
   newest that passes the pipeline, or the release's summary says why not, and every pin resolves.
-* **A pin is gone.** [`pin-check.yml`](../.github/workflows/pin-check.yml) checks each week
+* **A pin is gone.** [`pin-check.yml`](../../.github/workflows/pin-check.yml) checks each week
   (Mondays, 06:17 UTC) that every pinned digest still resolves, and opens "Pinned image digests
   no longer resolve" for any that doesn't. Re-pin that line. It stays weekly while the rescan is
   monthly, because a registry can delete a retired digest within a day (#89).
 * **Red Hat's Trivy database becomes reachable.** The same job asks for it anonymously each week,
   and opens "Red Hat's Trivy database for Hummingbird is reachable: revisit ADR-0011" when it
   answers. Red Hat's build of Trivy is left out until then
-  ([ADR-0011](decisions/0011-vulnerability-scanners.md)).
+  ([ADR-0011](../decisions/0011-vulnerability-scanners.md)).
 
 ### How to judge a new digest
 
@@ -638,7 +638,7 @@ exception covers; so does an exception that has expired or lacks a field.
 
 ### Vulnerability exceptions
 
-[`packaging/container/vuln-exceptions.json`](../packaging/container/vuln-exceptions.json)
+[`packaging/container/vuln-exceptions.json`](../../packaging/container/vuln-exceptions.json)
 records the security owner's approval of one fixable High or Critical, so that it doesn't pause
 a run for review again. Only the security owner approves one, and its `expires` is at most 90
 days out, counted from the scan: one that runs longer covers nothing and needs a review. An
@@ -648,12 +648,12 @@ removed.
 ### Tool warnings
 
 Grype, Trivy and Syft never run quietly. After each one,
-[`tool_warnings.py`](../packaging/container/tool_warnings.py) raises every warning in its log as
+[`tool_warnings.py`](../../packaging/container/tool_warnings.py) raises every warning in its log as
 a warning annotation on the run, and never fails it. `vuln_gate.py`'s note of each scanner without
 data for the image's OS goes through it too
-([ADR-0011](decisions/0011-vulnerability-scanners.md)).
+([ADR-0011](../decisions/0011-vulnerability-scanners.md)).
 
-[`packaging/container/tool-warnings.json`](../packaging/container/tool-warnings.json) lists the
+[`packaging/container/tool-warnings.json`](../../packaging/container/tool-warnings.json) lists the
 warnings that are expected on every run, so that a new one stands out:
 * **What an entry holds:** the tool, text from the warning, why it's expected, who reviewed it,
   and an `expires` at most 90 days out.
@@ -667,4 +667,4 @@ warnings that are expected on every run, so that a new one stands out:
 ## Keys
 
 Rotation, and what to do if the key is compromised:
-[ADR-0006, key management](decisions/0006-release-artifacts-and-signing.md#key-management).
+[ADR-0006, key management](../decisions/0006-release-artifacts-and-signing.md#key-management).

@@ -135,7 +135,7 @@ index=wd2l sourcetype=wd2l:health type=time_status
 
 - The latest `type=health` record has `time_status` `ok` and `clock_offset_s` within a few milliseconds of 0. Panels 6 and 10 are green.
 - `chronyc tracking` on both hosts shows `Leap status : Normal` and stratum 3 (or your agreed limit).
-- The delay search shows sensible link figures, a few milliseconds. It is in [Operations, measuring delays](../operations.md#measuring-delays).
+- The delay search shows sensible link figures, a few milliseconds. It is in [Operations, measuring delays](../operations/operations.md#measuring-delays).
 
 ## If something goes wrong
 
@@ -167,5 +167,5 @@ Send them:
 ## Related
 
 - Design: [Time](../design/09-time.md).
-- Detail: [Audit and health, time](../audit-and-health.md#9-time), [State of health](../state-of-health.md#reading-it), [Operations, measuring delays](../operations.md#measuring-delays), [Receiver guide, options](../deployment/receiver.md#4-receiver), [Log server, sender options](../deployment/log-server.md#4-sender-service).
+- Detail: [Audit and health, time](../design/audit-and-health.md#9-time), [State of health](../operations/state-of-health.md#reading-it), [Operations, measuring delays](../operations/operations.md#measuring-delays), [Receiver guide, options](../deployment/receiver.md#4-receiver), [Log server, sender options](../deployment/log-server.md#4-sender-service).
 - Neighbours: [Stop, start and restart the sender and receiver](stop-start-and-restart.md), [Daily health check](daily-health-check.md).

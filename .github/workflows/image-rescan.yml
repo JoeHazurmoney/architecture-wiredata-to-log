@@ -1,7 +1,7 @@
 name: image-rescan
 # Re-scans the released images, both platforms, with today's vulnerability data, monthly: a CVE disclosed after a
 # release that needs a security review opens an issue (docs/decisions/0004-container-base-image.md,
-# docs/releasing.md). Only the latest and the previous final release (#240). pin-check.yml checks the pins weekly.
+# docs/supply-chain/releasing.md). Only the latest and the previous final release (#240). pin-check.yml checks the pins weekly.
 on:
   schedule:
     - cron: "17 6 1 * *"

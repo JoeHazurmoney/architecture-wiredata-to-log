@@ -8,7 +8,7 @@ status: stable
 
 # 11. Security and hardening
 
-This page explains what wd2l defends against, how, and what it leaves to other controls. It is for the security owner, assessors, designers and the level 2 engineering team. Page 02 gives the architecture, and page 10 shows how the hosts are installed. The write-up for a formal review is in [accreditation-notes.md](../accreditation-notes.md), and this page explains the reasoning behind it. The direction rule, which says which enclave may be more sensitive, is stated once, in the [README](../../README.md).
+This page explains what wd2l defends against, how, and what it leaves to other controls. It is for the security owner, assessors, designers and the level 2 engineering team. Page 02 gives the architecture, and page 10 shows how the hosts are installed. The write-up for a formal review is in [accreditation-notes.md](accreditation-notes.md), and this page explains the reasoning behind it. The direction rule, which says which enclave may be more sensitive, is stated once, in the [README](../../README.md).
 
 wd2l is a tool for a narrow job. It carries logs one way across a boundary, and it proves that it carried all of them. It does not decide what is allowed to cross, and it does not make a log trustworthy.
 
@@ -165,15 +165,15 @@ A one-way link is only as trustworthy as the code on each end. The release carri
 | Control | What it gives | Where to read more |
 |---|---|---|
 | **A signing key** | The image and `SHA256SUMS` are signed. `SHA256SUMS` covers every file. The private key is only in the build's secrets. There is no transparency log, so verification works offline | [ADR-0006](../decisions/0006-release-artifacts-and-signing.md) |
-| **Build provenance, SLSA Build L3** | A signed record of who built each file, from which tag, on which runner. The only job with an identity token is a reusable workflow, and it runs only for a release tag | [ADR-0007](../decisions/0007-slsa-build-l3.md), [supply-chain-security.md](../supply-chain-security.md) |
+| **Build provenance, SLSA Build L3** | A signed record of who built each file, from which tag, on which runner. The only job with an identity token is a reusable workflow, and it runs only for a release tag | [ADR-0007](../decisions/0007-slsa-build-l3.md), [supply-chain-security.md](../supply-chain/supply-chain-security.md) |
 | **The release manifest** | One list, covered by the signed `SHA256SUMS`, of the commit, every merged change, the issues each closes, the deliverables with digests, the pinned build environment and how to verify | [ADR-0008](../decisions/0008-release-manifest.md) |
 | **SBOMs** | A bill of materials in two formats for each image, with every file and its hash. The release fails if a component has no supplier or a file's hash is wrong | [ADR-0009](../decisions/0009-sbom-content.md), [ADR-0010](../decisions/0010-sbom-generator.md) |
 | **Vulnerability scans** | Two scanners read the image. A fixable High or Critical, a secret, or no scanner covering the OS packages needs a security review. Every warning from a tool is raised | [ADR-0011](../decisions/0011-vulnerability-scanners.md) |
 | **A pinned, verified base** | The base image is pinned by digest. Its Red Hat signature and provenance are checked before every build. Each release keeps a copy with its records | [ADR-0004](../decisions/0004-container-base-image.md) |
 | **A person publishes** | The workflow ends at a draft release. A maintainer reviews and publishes | [ADR-0006](../decisions/0006-release-artifacts-and-signing.md) |
-| **Offline verification** | The host checks all of it with `cosign.pub` and no network | [releasing.md](../releasing.md#bringing-a-release-into-an-enclave) |
+| **Offline verification** | The host checks all of it with `cosign.pub` and no network | [releasing.md](../supply-chain/releasing.md#bringing-a-release-into-an-enclave) |
 
-The control mapping against your control catalog is in [supply-chain-controls.md](../supply-chain-controls.md). It names a catalog as an example and is not a claim of compliance.
+The control mapping against your control catalog is in [supply-chain-controls.md](../supply-chain/supply-chain-controls.md). It names a catalog as an example and is not a claim of compliance.
 
 The design claims SLSA Build L3 for every file in `SHA256SUMS` and for each published image. It does not claim any Source-track level, hermetic builds, or compliance with any framework. The security owner decides what applies.
 
@@ -205,9 +205,9 @@ Not tested in the lab: the physical tap, switch, fiber and NICs. [network.md](..
 
 ## Where the detail lives
 
-- [accreditation-notes.md](../accreditation-notes.md): the one-way argument, trust, residual risks and open items.
+- [accreditation-notes.md](accreditation-notes.md): the one-way argument, trust, residual risks and open items.
 - [network.md](../deployment/network.md): the switch port, the tap and the checks.
-- [interface-description.md](../interface-description.md): the wire format and the error checks.
+- [interface-description.md](interface-description.md): the wire format and the error checks.
 - [ADR-0002](../decisions/0002-opaque-content.md): opaque content. [ADR-0004](../decisions/0004-container-base-image.md) to [ADR-0011](../decisions/0011-vulnerability-scanners.md): the base image, Quadlet and the release evidence.
 - Files: `deploy/log-server/egress-nic.sh`, `deploy/receiver/capture-nic.sh`, `deploy/switch/blackhole-port.ios.txt`, `deploy/log-server/wd2l-sender.service`, `deploy/receiver/wd2l-receiver.service`, `deploy/common/wd2l_container.cil`, `deploy/receiver/wd2l_pcap.cil`, `wd2l/opaque.py`.
 - Neighbouring pages: [07. Audit and health](07-audit-and-health.md), [10. Deployment and packaging](10-deployment-and-packaging.md), [12. Failure modes and recovery](12-failure-modes-and-recovery.md).

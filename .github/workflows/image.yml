@@ -319,7 +319,7 @@ jobs:
           echo "security review needed: $needed"
 
   security-review:
-    # The pause (docs/releasing.md, "Security review"): on a pull request or a release, a finding
+    # The pause (docs/supply-chain/releasing.md, "Security review"): on a pull request or a release, a finding
     # that needs review waits here until the security-review environment's required reviewer
     # approves. Rejecting fails the run. A push to main records its findings without pausing:
     # its pull request was reviewed. Everything after the image waits: ci-ok, the RPMs, publish.

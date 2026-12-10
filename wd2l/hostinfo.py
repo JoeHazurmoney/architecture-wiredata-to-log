@@ -3,7 +3,7 @@ which build, chrony's view of the clock (chronyc, or chronyd over UDP), and CPU 
 Anything that can't be read comes back as None or "unavailable"; nothing here raises, except
 the chrony parsers and chrony_tracking, which raise for TimeQuality to catch.
 
-Section numbers (§N) are docs/audit-and-health.md's."""
+Section numbers (§N) are docs/design/audit-and-health.md's."""
 
 from __future__ import annotations
 

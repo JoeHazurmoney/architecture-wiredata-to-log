@@ -3,7 +3,7 @@
 ## Goal
 
 Move logs from Enclave 1 to Enclave 2 **one way only**, and account for every one: delivered
-intact, or reported lost by number. The [README](../README.md) states the problem and the
+intact, or reported lost by number. The [README](../../README.md) states the problem and the
 direction rule. Because nothing can flow back, Enclave 2 can't ask for a lost event again, so the
 log aggregator also keeps a copy of every event on a log retention server in Enclave 1 for a
 year; a lost window is replayed from there.
@@ -48,11 +48,11 @@ flowchart LR
 | tcpdump | receiver host | Hourly pcap archive of everything that arrives (7 days by default) |
 | `wd2l-receiver` | receiver host | Rebuild and verify events, track sequence numbers, report gaps, send to the SIEM |
 | Audit records | both hosts, and the SIEM | Hash-chained records of who started, stopped or changed what, and of what crossed or failed. Enclave 1's cross in-band, so the SIEM holds both trails, and a hash of every event shows any loss or change ([audit design](audit-and-health.md)) |
-| Fault location | `wd2l-receiver`, and the dashboard | The receiver decides which of six segments a fault is in, by rule; the dashboard draws it ([state-of-health.md](state-of-health.md)) |
+| Fault location | `wd2l-receiver`, and the dashboard | The receiver decides which of six segments a fault is in, by rule; the dashboard draws it ([state-of-health.md](../operations/state-of-health.md)) |
 | SIEM (e.g. Splunk) | Enclave 2 | Stores events with their original host, source, source type, index and time |
 
 The sender and receiver ship as RPMs and as a FIPS container image on Red Hat Hardened Images
-([ADR-0004](decisions/0004-container-base-image.md), [releasing.md](releasing.md)).
+([ADR-0004](../decisions/0004-container-base-image.md), [releasing.md](../supply-chain/releasing.md)).
 
 ## Design rules, and why
 
@@ -89,9 +89,9 @@ The sender and receiver ship as RPMs and as a FIPS container image on Red Hat Ha
     persistent queue, so a retention-server outage never holds up the transfer.
 12. **Flag content that can't be inspected; don't drop it.** Long encrypted, compressed or
     random-looking blobs are tagged (`wd2l_opaque`), cross unchanged and raise an alert. Given the
-    direction rule in the [README](../README.md), visibility is the goal, and dropping would break
+    direction rule in the [README](../../README.md), visibility is the goal, and dropping would break
     "detect and report". It is a tripwire, not proof that nothing is hidden
-    ([ADR-0002](decisions/0002-opaque-content.md)).
+    ([ADR-0002](../decisions/0002-opaque-content.md)).
 
 ## Data path details
 
@@ -103,7 +103,7 @@ The sender and receiver ship as RPMs and as a FIPS container image on Red Hat Ha
 * **Aggregator → retention server:** a second output over the log server's normal network (never
   the egress NIC), carrying every event, including any filtered out of the crossing, with its own
   persistent queue. A replay reads a window back and routes it to the sender only; the events
-  cross again as new events with new numbers ([retention-server.md](deployment/retention-server.md)).
+  cross again as new events with new numbers ([retention-server.md](../deployment/retention-server.md)).
 * **What crosses:** `_time`, `host`, `source`, `sourcetype`, `index`, `_raw`, any fields named
   with `--extra-field`, the send time (`wd2l_tx_time`) and, on events with a blob,
   `wd2l_opaque` and `wd2l_opaque_bytes`. Other aggregator fields are dropped.
@@ -113,14 +113,14 @@ The sender and receiver ship as RPMs and as a FIPS container image on Red Hat Ha
 * **Receiver → SIEM:** the SIEM's HTTP event collector (Splunk's HEC format). Each event keeps its
   metadata and gains `wd2l_stream`, `wd2l_seq` and `wd2l_rx_time` (arrival, or capture time for a
   replay). While the SIEM is unreachable, batches spool to disk and are resent. There is no message
-  queue ([ADR-0001](decisions/0001-enclave-2-message-queue.md)), forwarder or event file to rotate
-  ([ADR-0003](decisions/0003-receiver-to-siem-delivery.md)).
+  queue ([ADR-0001](../decisions/0001-enclave-2-message-queue.md)), forwarder or event file to rotate
+  ([ADR-0003](../decisions/0003-receiver-to-siem-delivery.md)).
 * **Timing:** three times on every event split the delay by segment: Enclave 1
   (`wd2l_tx_time − _time`), the link (`wd2l_rx_time − wd2l_tx_time`) and the SIEM (index time −
   `wd2l_rx_time`). `clock_offset_s`, from each heartbeat, tells a clock problem from a real delay
-  ([operations.md](operations.md#measuring-delays)).
+  ([operations.md](../operations/operations.md#measuring-delays)).
 * **Health:** `wd2l:health` records for every gap, stale heartbeat and stream change, and a
-  summary every 60 s ([operations.md](operations.md)).
+  summary every 60 s ([operations.md](../operations/operations.md)).
 
 ## What happens when something breaks
 
@@ -157,7 +157,7 @@ when something fails.
 
 ## What was verified
 
-In the network-namespace lab (`lab/run-lab.sh`, [running-the-lab.md](running-the-lab.md)):
+In the network-namespace lab (`lab/run-lab.sh`, [running-the-lab.md](../lab/running-the-lab.md)):
 
 * 5,001 events (short syslog, multi-KB Windows XML, non-ASCII, multi-line, one 300 KB event)
   arrive byte for byte as sent; the 300 KB event arrives truncated and flagged.
@@ -167,7 +167,7 @@ In the network-namespace lab (`lab/run-lab.sh`, [running-the-lab.md](running-the
   gaps and none unreported.
 * A receiver stopped for 2 s: the archive replay delivers exactly the missing events, no
   duplicates. A receiver killed mid-run: nothing lost, a few hundred duplicates, as designed.
-* Planned downtime in the [runbook's](planned-downtime.md) order: two linked sender runs, no
+* Planned downtime in the [runbook's](../operations/planned-downtime.md) order: two linked sender runs, no
   input left unread, no gaps, nothing to replay.
 * No non-log packet reaches Enclave 2, and no frame comes back.
 

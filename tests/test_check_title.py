@@ -1,4 +1,4 @@
-"""The commit convention (docs/releasing.md, "Conventions"): a squash merge's commit subject is
+"""The commit convention (docs/supply-chain/releasing.md, "Conventions"): a squash merge's commit subject is
 the PR title, so the title must be a Conventional Commit. pr-title.yml blocks a PR whose title
 isn't one; tests.yml warns if one lands on main anyway (a title edited after the check)."""
 

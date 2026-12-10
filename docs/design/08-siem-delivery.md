@@ -163,7 +163,7 @@ Not tested: HEC acknowledgment, a SIEM other than Splunk, and a pipeline in fron
 ## Where the detail lives
 
 - [receiver.md](../deployment/receiver.md#5-siem): the SIEM's needs and the example Splunk files.
-- [operations.md](../operations.md#measuring-delays): delay searches. [Runbook: SIEM unreachable or spool growing](../runbooks/siem-unreachable-or-spool-growing.md) and [Runbook: rotate the SIEM token and trust keys](../runbooks/rotate-the-siem-token-and-trust-keys.md).
+- [operations.md](../operations/operations.md#measuring-delays): delay searches. [Runbook: SIEM unreachable or spool growing](../runbooks/siem-unreachable-or-spool-growing.md) and [Runbook: rotate the SIEM token and trust keys](../runbooks/rotate-the-siem-token-and-trust-keys.md).
 - [ADR-0001](../decisions/0001-enclave-2-message-queue.md) and [ADR-0003](../decisions/0003-receiver-to-siem-delivery.md).
 - Code: `wd2l/outputs.py` (`HecOutput`, `Spool`), `wd2l/wire.py`, `wd2l/receiver.py`.
 - Tests: `tests/test_hec.py`, `tests/test_siem_fields.py`.

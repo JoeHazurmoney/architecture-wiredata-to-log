@@ -185,7 +185,7 @@ index=wd2l sourcetype=wd2l:health type=reconcile earliest=-3h
 | A replay of old files fails because a file is gone | The prune timer deleted it after 7 days | Path B |
 | Replay sends events that were already in the SIEM | A crash left events unconfirmed | Expected. Use the `dedup` in the table |
 | Stream stays unbalanced after path B | The events came back with new numbers | Expected. See the note on #259 above |
-| Unbalanced with no open gaps | Events counted on one side only, or changed on the way | Not normal. Call level 2. See [reconciliation not balanced](../operations.md#alert-reconciliation-not-balanced) |
+| Unbalanced with no open gaps | Events counted on one side only, or changed on the way | Not normal. Call level 2. See [reconciliation not balanced](../operations/operations.md#alert-reconciliation-not-balanced) |
 | `gaps_forgotten` record | A stream passed 100,000 open gap ranges. A replay can't fill the oldest | Path B. Call level 2 |
 
 ## Call level 2
@@ -208,6 +208,6 @@ Send them:
 ## Related
 
 - Design: [Loss detection and reconciliation](../design/06-loss-detection-and-reconciliation.md) and [Failure modes and recovery](../design/12-failure-modes-and-recovery.md).
-- Detail: [Operations, replay from the capture archive](../operations.md#replay-from-the-capture-archive); [Operations, re-sending from Enclave 1](../operations.md#re-sending-from-enclave-1); [Containers, replay from the archive](../deployment/containers.md#replay-from-the-archive).
+- Detail: [Operations, replay from the capture archive](../operations/operations.md#replay-from-the-capture-archive); [Operations, re-sending from Enclave 1](../operations/operations.md#re-sending-from-enclave-1); [Containers, replay from the archive](../deployment/containers.md#replay-from-the-archive).
 - Detail in Enclave 1: [Retention server, replay a time window](../deployment/retention-server.md#5-replay-a-time-window); [Log server, aggregator](../deployment/log-server.md#5-log-aggregator).
 - Neighbours: [Recover from an unplanned outage](recover-from-an-unplanned-outage.md), [Free disk space](free-disk-space.md), [Stop, start and restart the sender and receiver](stop-start-and-restart.md).

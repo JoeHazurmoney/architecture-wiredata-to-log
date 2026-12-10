@@ -14,7 +14,7 @@ the design leans on that:
   `wd2l-egress-nic.service` and the network.
 * **Clean stops.** The sender sends its final heartbeat on SIGTERM within 30 s. The receiver
   writes a final health record and flushes to the SIEM within 60 s
-  ([planned-downtime.md](../planned-downtime.md)).
+  ([planned-downtime.md](../operations/planned-downtime.md)).
 * **The journal and auditd.** The operational logs go to the journal. Host auditd rules record
   who changes the units and the settings.
 * **Restart on failure,** and nothing else running that wasn't accredited.

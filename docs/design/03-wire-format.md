@@ -8,7 +8,7 @@ status: stable
 
 # 03. Wire format
 
-This page explains the packet that crosses the link: what each field holds, why it is there, and what it costs. It is for engineers and reviewers who need to read a capture or judge the protocol. The [interface description](../interface-description.md) is the byte-level reference for the interface control document, and the code is the source of truth. [02](02-architecture.md) showed where the packets travel. [04](04-sender.md) and [05](05-receiver.md) show who writes and reads them.
+This page explains the packet that crosses the link: what each field holds, why it is there, and what it costs. It is for engineers and reviewers who need to read a capture or judge the protocol. The [interface description](interface-description.md) is the byte-level reference for the interface control document, and the code is the source of truth. [02](02-architecture.md) showed where the packets travel. [04](04-sender.md) and [05](05-receiver.md) show who writes and reads them.
 
 ## The stack
 
@@ -47,7 +47,7 @@ The CRC is the common Ethernet and zlib variant (CRC-32/ISO-HDLC, as `zlib.crc32
 
 **The same strip, as bytes.** In the worked DATA frame in the interface description, the WD2L frame starts at Ethernet offset `0x2A`. So `magic` is at `0x2A`, `version` at `0x2E`, `type` at `0x2F` and `flags` at `0x30`. Then `stream_id` is at `0x32`, `seq` at `0x3A`, `chunk_idx` at `0x42` and `chunk_count` at `0x44`. Last come `event_len` at `0x46`, `digest` at `0x4A` and the payload at `0x6A`.
 
-To pick frames out of an archive with tcpdump, add the 8-byte UDP header to the WD2L offset. `udp[13]` is the `type` byte. `udp[24:4]` and `udp[28:4]` are the high and low halves of `seq`. The [interface description](../interface-description.md#13-worked-example-two-captured-packets) has the commands.
+To pick frames out of an archive with tcpdump, add the 8-byte UDP header to the WD2L offset. `udp[13]` is the `type` byte. `udp[24:4]` and `udp[28:4]` are the high and low halves of `seq`. The [interface description](interface-description.md#13-worked-example-two-captured-packets) has the commands.
 
 ## The two message types
 
@@ -85,7 +85,7 @@ A heartbeat is one frame, never split. Its `seq` is the last DATA number sent. I
 | Reconciliation | `events_hash` | The set hash of events 1 to `seq`. Never left out. |
 | End of run | `final: true` | Says the run stopped on purpose. Sent three times, 50 ms apart. |
 
-The body is about 600 to 800 bytes with the deployed settings, so the frame is about 670 to 870 bytes. If the snapshot would make it too big for one frame, the snapshot keys are left out and `heartbeat_trimmed` counts it. The full key list is in the [interface description](../interface-description.md#8-heartbeat-message).
+The body is about 600 to 800 bytes with the deployed settings, so the frame is about 670 to 870 bytes. If the snapshot would make it too big for one frame, the snapshot keys are left out and `heartbeat_trimmed` counts it. The full key list is in the [interface description](interface-description.md#8-heartbeat-message).
 
 **Why the heartbeat carries the last number.** Without it, events lost at the end of a burst would leave no trace. Nothing newer would arrive to show they were missing.
 
@@ -145,7 +145,7 @@ Every check sits where it can catch its fault earliest. Each failure is counted 
 
 **Why both a CRC and a SHA-256.** They do different jobs. The CRC-32 is per packet and cheap. It rejects a damaged piece on arrival and counts it as `bad_frames`, at the boundary. The SHA-256 is per event. It proves that the joined pieces form exactly the event the sender numbered, and it feeds reconciliation.
 
-**What the checks can't do.** Neither uses a key, so they catch accidents, not forgery. Anyone who can write frames on the Enclave 1 cable can compute both. The [accreditation notes](../accreditation-notes.md#integrity-and-authenticity) discuss an HMAC per event. Page [14](14-encrypting-the-payload.md) discusses encryption.
+**What the checks can't do.** Neither uses a key, so they catch accidents, not forgery. Anyone who can write frames on the Enclave 1 cable can compute both. The [accreditation notes](accreditation-notes.md#integrity-and-authenticity) discuss an HMAC per event. Page [14](14-encrypting-the-payload.md) discusses encryption.
 
 ## Sizes and limits
 
@@ -172,13 +172,13 @@ Every check sits where it can catch its fault earliest. Each failure is counted 
 - `flags` bit 0 marks the records stream. The other bits are reserved, sent as 0 and ignored by the receiver. A new flag can be added without a new version.
 - New optional keys in the event body or the heartbeat don't need a new version. The receiver ignores top-level keys it doesn't know. New string or number `fields` pass through to the SIEM.
 - Receivers older than wd2l 0.2.0 ignore `flags` and would treat the records stream as data. That is why the receiver goes first.
-- Any change to this format is an interface change. A change to `wd2l/wire.py`, or to what `wd2l/sender.py` puts in the body, updates the [interface description](../interface-description.md) in the same change.
+- Any change to this format is an interface change. A change to `wd2l/wire.py`, or to what `wd2l/sender.py` puts in the body, updates the [interface description](interface-description.md) in the same change.
 
 **Why a version byte and not a negotiation.** Nothing can travel back to agree on a version. So the receiver must recognise every frame on its own, and refuse what it can't read.
 
 ## Limits and open points
 
-- **No authenticity and no encryption.** See [14](14-encrypting-the-payload.md) and the [accreditation notes](../accreditation-notes.md#integrity-and-authenticity).
+- **No authenticity and no encryption.** See [14](14-encrypting-the-payload.md) and the [accreditation notes](accreditation-notes.md#integrity-and-authenticity).
 - **One lost piece loses the whole event.** There is no error-correcting code. A healthy fiber makes this rare. MTU 9000 halves the exposure for big events.
 - **Heartbeat size.** A very large snapshot would be dropped from the heartbeat, not split. `heartbeat_trimmed` shows it. `events_hash` always stays.
 
@@ -192,8 +192,8 @@ Every check sits where it can catch its fault earliest. Each failure is counted 
 
 ## Where the detail lives
 
-- [interface-description.md](../interface-description.md): every layer and field, the heartbeat keys, and two annotated captures. Section 6 is [the frame](../interface-description.md#6-application-layer-wd2l-frame), section 17 [changing the format](../interface-description.md#17-changing-the-format).
+- [interface-description.md](interface-description.md): every layer and field, the heartbeat keys, and two annotated captures. Section 6 is [the frame](interface-description.md#6-application-layer-wd2l-frame), section 17 [changing the format](interface-description.md#17-changing-the-format).
 - `wd2l/wire.py`: the frame, the body, and the decoder's checks.
 - `wd2l/packets.py`: Ethernet, VLAN, IPv4 and UDP parsing.
 - `tests/test_icd_frames.py` and `tests/test_wire.py`: the worked frames and the fuzz test.
-- [architecture.md](../architecture.md#capacity): sizes, loss and MTU.
+- [architecture.md](architecture.md#capacity): sizes, loss and MTU.

@@ -39,4 +39,4 @@ users) to make a fresh set. The new files will have different contents and hashe
 sudo lab/run-lab.sh --files samples/logs/messages samples/logs/secure samples/logs/audit.log
 ```
 
-See [docs/running-the-lab.md](../../docs/running-the-lab.md#8-run-real-log-files-through-and-verify-byte-for-byte).
+See [docs/lab/running-the-lab.md](../../docs/lab/running-the-lab.md#8-run-real-log-files-through-and-verify-byte-for-byte).

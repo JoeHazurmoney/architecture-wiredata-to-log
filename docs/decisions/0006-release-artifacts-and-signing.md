@@ -106,7 +106,7 @@ Rejected.
   the owner approves the run. The signing secrets live in the `release` environment, which only
   `v*` tags may use and whose runs the owner approves; a ruleset lets only the admin role create
   `v*` tags; `main` takes changes only through PRs with green CI, with no bypass
-  ([releasing.md](../releasing.md#one-time-setup)).
+  ([releasing.md](../supply-chain/releasing.md#one-time-setup)).
 * **Rotation:** a new pair, a new `cosign.pub` committed, and the old one moved to
   `keys/retired/cosign-<from>-<to>.pub` at the repository's root, beside `cosign.pub` (not
   `packaging/container/keys/`, which holds the base images' keys; the first rotation creates the

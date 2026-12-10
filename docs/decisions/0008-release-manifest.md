@@ -72,7 +72,7 @@
   `bug`, `security`, `documentation`, `dependencies`, `release`. Issues recorded after the work
   merged carry `retroactive` and are dated by their pull request's merge, since the forge can't
   backdate a closing date.
-* **The convention behind the changes** (`docs/releasing.md`, "Conventions"):
+* **The convention behind the changes** (`docs/supply-chain/releasing.md`, "Conventions"):
   * the pull request (merge request) title is a Conventional Commit, enforced in three layers;
   * the squash commit lands the title and description unchanged, so the issue links are in git
     history;
@@ -132,7 +132,7 @@ image, and `publish` runs before the files it lists are final.
 * **Harder:**
   * every change needs an issue and a conventional title;
   * the `assets` job reads the forge's API, so an outage there fails the job. The fix is to
-    re-run the failed jobs (`docs/releasing.md`).
+    re-run the failed jobs (`docs/supply-chain/releasing.md`).
 * **The spec's items, and where each landed:**
 
   | Item | In wd2l |

@@ -20,13 +20,13 @@
 #                       everything must end up delivered with no duplicates
 #   --receiver-crash    same, but the receiver is killed (SIGKILL) instead of stopped: nothing
 #                       may be lost; a few duplicates are allowed (dedup on wd2l_stream/wd2l_seq)
-#   --maintenance       planned downtime, in the order docs/planned-downtime.md gives: half the
+#   --maintenance       planned downtime, in the order docs/operations/planned-downtime.md gives: half the
 #                       events, then hold the aggregator, stop the sender, stop the receiver and
 #                       the capture (receiver host down), start the capture and receiver, start
 #                       the sender, send the rest. Two linked sender runs, nothing lost, no replay
 #   --fault NAME        inject one fault and check the receiver names its segment (aggregator-stop,
 #                       sender-stop, sender-hang, tap-down, foreign-only, wire-loss, receiver-slow,
-#                       siem-down, clock); see docs/running-the-lab.md
+#                       siem-down, clock); see docs/lab/running-the-lab.md
 #   --keep              leave namespaces up afterwards (lab/teardown.sh removes them)
 #   --chrony-udp        both sides ask a stand-in chronyd over UDP (--chrony-addr), as the containers do
 #   --image IMAGE       run wd2l-sender and wd2l-receiver from this container image (podman, as
@@ -339,7 +339,7 @@ elif [ "$MAINT" = 1 ]; then
   head -n "$HALF" "$OUT/sent.jsonl" > "$OUT/sent-part1.jsonl"
   tail -n +"$((HALF + 1))" "$OUT/sent.jsonl" > "$OUT/sent-part2.jsonl"
   $ENC1 python3 "$HERE/fake_cribl.py" --eps "$EPS" "$OUT/sent-part1.jsonl"
-  # The steps of docs/planned-downtime.md. The stand-in aggregator has sent its part and
+  # The steps of docs/operations/planned-downtime.md. The stand-in aggregator has sent its part and
   # disconnected: that is "hold the aggregator's output", so the sender's input is quiet.
   echo "== planned downtime: aggregator held, stopping wd2l-sender"
   sleep 1
@@ -424,7 +424,7 @@ if [ "$OUTAGE" = 1 ]; then
   echo "(during the outage the live receiver reported $(grep -c '"type": "gap"' "$OUT/received/health.jsonl" || true) gap record(s); the archive replay filled them)"
 fi
 if [ "$MAINT" = 1 ]; then
-  # The lines docs/planned-downtime.md has operators look for, from this run's real logs (#151).
+  # The lines docs/operations/planned-downtime.md has operators look for, from this run's real logs (#151).
   echo "== the planned-downtime log lines"
   look() {
     if grep -q "$2" "$OUT/$1"; then echo "$1: $(grep -o "$2" "$OUT/$1" | tail -1)"

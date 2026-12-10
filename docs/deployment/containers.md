@@ -29,7 +29,7 @@ Use the container or the native unit on a host, never both. Both read the same o
 
 ## Bring the image in (offline)
 
-Verify the release and load your platform's image as [releasing.md](../releasing.md#bringing-a-release-into-an-enclave)
+Verify the release and load your platform's image as [releasing.md](../supply-chain/releasing.md#bringing-a-release-into-an-enclave)
 says. Then check that the loaded image is your platform's image in the release manifest, which
 `verify-release` has checked (the release notes list the same digests, but aren't among the
 files):
@@ -41,7 +41,7 @@ jq -r '.image.platforms.<arch>' wd2l-<version>-release-manifest.json     # the s
 
 ## Or pull it (online)
 
-Verify the image's signature with cosign (see [releasing.md](../releasing.md#bringing-a-release-into-an-enclave)
+Verify the image's signature with cosign (see [releasing.md](../supply-chain/releasing.md#bringing-a-release-into-an-enclave)
 for where cosign comes from), then pull that digest, so what you run is what you verified:
 
 ```bash
@@ -189,6 +189,6 @@ sudo podman run --rm --network host --user wd2l \
 
 1. Verify and load the new release's image.
 2. Change `Image=` in the host's `.container` file, then `sudo systemctl daemon-reload`.
-3. Stop and start each side as [planned-downtime.md](../planned-downtime.md) says.
+3. Stop and start each side as [planned-downtime.md](../operations/planned-downtime.md) says.
 
 To roll back, name the previous image and do the same.

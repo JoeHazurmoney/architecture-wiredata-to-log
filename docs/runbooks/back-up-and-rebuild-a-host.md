@@ -95,7 +95,7 @@ Events the SIEM refused wait in `/var/lib/wd2l/spool/rejected/` for a person to 
 sudo ls -l /var/lib/wd2l/spool/rejected/
 ```
 
-**You should see:** no files. If there are some, `hec_rejected_events` is above 0. Fix the index, then move the files back into `/var/lib/wd2l/spool/`. See [Operations: routine](../operations.md#routine).
+**You should see:** no files. If there are some, `hec_rejected_events` is above 0. Fix the index, then move the files back into `/var/lib/wd2l/spool/`. See [Operations: routine](../operations/operations.md#routine).
 
 ### 5. Rebuild: get the release onto the new host
 
@@ -234,8 +234,8 @@ Send them:
 
 ## Related
 
-* [Operations: routine](../operations.md#routine): which files to leave alone and how the disk behaves.
-* [Audit records and health monitoring: protecting the audit trail](../audit-and-health.md#8-protecting-the-audit-trail) and [storage](../audit-and-health.md#12-storage).
+* [Operations: routine](../operations/operations.md#routine): which files to leave alone and how the disk behaves.
+* [Audit records and health monitoring: protecting the audit trail](../design/audit-and-health.md#8-protecting-the-audit-trail) and [storage](../design/audit-and-health.md#12-storage).
 * [Log server guide](../deployment/log-server.md) and [receiver guide](../deployment/receiver.md): the install, with the end-to-end checks.
 * [Containers](../deployment/containers.md): the Quadlet unit, SELinux labels and the first start over sealed audit files.
 * [Design: deployment and packaging](../design/10-deployment-and-packaging.md), [audit and health](../design/07-audit-and-health.md) and [failure modes and recovery](../design/12-failure-modes-and-recovery.md).

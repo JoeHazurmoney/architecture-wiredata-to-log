@@ -3,7 +3,7 @@
 Is every log event that enters Enclave 1 reaching the SIEM in Enclave 2, and if not, where is it
 stopping? One dashboard in the Enclave 2 SIEM answers that, along with whether the time stamps
 and both audit trails can be trusted. The receiver works out where a fault is and writes the
-answer into its health records ([the rules](audit-and-health.md#10-where-is-the-fault-the-rules)),
+answer into its health records ([the rules](../design/audit-and-health.md#10-where-is-the-fault-the-rules)),
 so any SIEM can draw it. This page says what to show and how to read it. The example dashboard
 for Splunk is `deploy/receiver/splunk/wd2l-health-dashboard.json`.
 
@@ -28,12 +28,12 @@ The dashboard is laid out in this order, top to bottom:
 | Security owner, auditor | Weekly | Reconciliation (5, 12), the audit trail tile (7) and the "WD2L - Audit review (daily)" report. Panel 20 needs the `wd2l_auditor` role |
 
 The Enclave 1 team can't see this dashboard: nothing goes back across the link (the direction
-rule in the [README](../README.md)). When the fault is in Enclave 1, tell them by phone or ticket,
+rule in the [README](../../README.md)). When the fault is in Enclave 1, tell them by phone or ticket,
 as for [planned downtime](planned-downtime.md#before-you-start).
 
 ## The mockup
 
-![wd2l state of health dashboard, mockup](images/state-of-health-mockup.svg)
+![wd2l state of health dashboard, mockup](../images/state-of-health-mockup.svg)
 
 A fiber or optic fault (rule 7). Panel numbers match the table below. The values are
 illustrative: a clean planned stop that morning, then fiber errors from 13:41Z, over the default
@@ -62,7 +62,7 @@ flowchart LR
 | `e2-receiver` | `wd2l-receiver` |
 | `e2-siem` | Delivery to the SIEM |
 
-The fields each one is judged by are in [audit-and-health.md](audit-and-health.md#6-health-signals-by-segment).
+The fields each one is judged by are in [audit-and-health.md](../design/audit-and-health.md#6-health-signals-by-segment).
 The receiver colours each segment in every summary (`seg_e1_input` … `seg_e2_siem`): `ok`,
 `amber`, `red`, or `unknown` (grey) for one it can't see right now. Every matching rule colours
 its own segments, so more than one box can be off green; the status tile names the first rule
@@ -112,17 +112,17 @@ retention server in Enclave 1 ([operations.md](operations.md#re-sending-from-enc
 | **Healthy** | green | Panel 8's lines overlap; no open gaps; every stream balanced | Every event reaches the SIEM on time; both trails are written | Nothing |
 | **Planned downtime** | amber, `e1-sender`, 2 | `e1-input` grey; panel 8 at 0; no open gaps | The final heartbeat arrived (`stream_end`) and nothing since. Nothing is lost | Planned: nothing (the [runbook](planned-downtime.md) mutes the alerts). Unplanned: ask Enclave 1 why |
 | **Nothing arriving** | red, `e1-sender/boundary`, 3 | "WD2L - Heartbeat stale"; panel 2 still green | No packets for 5 s and no clean end: the sender, its host or egress NIC, or the tap or fiber. From here they look the same | Ask Enclave 1: is `wd2l-sender` running, does its egress NIC have carrier? Then the tap and fiber. After recovery, an unchanged `boot` means the link failed. Re-send the gaps |
-| **Tap, fiber or optic down** | red, `boundary`, 1 | Panel 16: `nic_carrier` false (rule 3 matches too; rule 1 comes first) | The capture NIC lost its link | Optics, fiber, the tap's monitor port and power; `ip link show <nic>`. Re-send the gaps ([tap](deployment/network.md#network-tap)) |
-| **Packets, no wd2l frames** | red, `boundary`, 4 | Panel 16: `other_packets` or `bad_frames` rising; "WD2L - Unexpected traffic or damage on the tap" | Traffic arrives, none of it the log flow: the tap's filter changed, or the fiber is on the wrong port | The tap's filter and port; `sudo tcpdump -i <nic> -nn -c 5` must show only `10.255.255.1.5514 > 10.255.255.2.5514`. Tell the security owner ([checks](deployment/network.md#checks)) |
-| **Aggregator stopped** | amber, `e1-input`, 5 | Heartbeats arrive; panel 14: `events_in` flat | No events for 5 minutes (`--input-flat-after`) | Ask Enclave 1 to check the aggregator's output and sources. Expected while it is held for downtime ([aggregator](deployment/log-server.md#5-log-aggregator)) |
-| **Sender dropping or behind** | amber, `e1-sender`, 6 | Panels 14–15: drops, send errors or a growing backlog | The sender can't keep up; dropped packets never leave the log server | Ask Enclave 1 to check CPU (`cpu_pct`, `stall_s`), the egress NIC and `--rate-pps`. Re-send the gaps ([sender](deployment/log-server.md#4-sender-service)) |
+| **Tap, fiber or optic down** | red, `boundary`, 1 | Panel 16: `nic_carrier` false (rule 3 matches too; rule 1 comes first) | The capture NIC lost its link | Optics, fiber, the tap's monitor port and power; `ip link show <nic>`. Re-send the gaps ([tap](../deployment/network.md#network-tap)) |
+| **Packets, no wd2l frames** | red, `boundary`, 4 | Panel 16: `other_packets` or `bad_frames` rising; "WD2L - Unexpected traffic or damage on the tap" | Traffic arrives, none of it the log flow: the tap's filter changed, or the fiber is on the wrong port | The tap's filter and port; `sudo tcpdump -i <nic> -nn -c 5` must show only `10.255.255.1.5514 > 10.255.255.2.5514`. Tell the security owner ([checks](../deployment/network.md#checks)) |
+| **Aggregator stopped** | amber, `e1-input`, 5 | Heartbeats arrive; panel 14: `events_in` flat | No events for 5 minutes (`--input-flat-after`) | Ask Enclave 1 to check the aggregator's output and sources. Expected while it is held for downtime ([aggregator](../deployment/log-server.md#5-log-aggregator)) |
+| **Sender dropping or behind** | amber, `e1-sender`, 6 | Panels 14–15: drops, send errors or a growing backlog | The sender can't keep up; dropped packets never leave the log server | Ask Enclave 1 to check CPU (`cpu_pct`, `stall_s`), the egress NIC and `--rate-pps`. Re-send the gaps ([sender](../deployment/log-server.md#4-sender-service)) |
 | **Loss with NIC errors** | red, `boundary`, 7 | Panel 16: CRC or frame errors rising; `not_received` gaps (the mockup) | Frames were damaged on the way in; neither the receiver nor the archive has them | Clean or replace the optics; check the fiber and tap port (`ethtool -S`, `ethtool -m`). Re-send the gaps ([events lost](operations.md#alert-events-lost-typegap)) |
 | **Loss with kernel drops** | red, `e2-capture`, 8 | Panel 17: `kernel_drops` rising; panel 18: CPU high | The receiver host fell behind, and the kernel dropped packets | CPU, memory, other load, the NIC's receive ring. Replay the archive, then re-send what it doesn't fill ([replay](operations.md#replay-from-the-capture-archive)) |
 | **Loss, nothing else wrong** | amber, `boundary`, 9 | Panels 16–17 clean | Lost between the sender and the capture NIC, and no counter says why | Enclave 1's egress NIC counters (panel 15) and the tap's port counters. Re-send the gaps |
 | **SIEM slow, down or refusing** | amber (red: events dropped), `e2-siem`, 10 | Panel 19; panel 9's ingest delay up. A SIEM fully down freezes the dashboard (see Receiver down) | Spooling loses nothing; red means a full queue or spool dropped events | The collector, indexes and token; refused events are in `<spool>/rejected/`. The spool drains itself; for red, replay the archive ([routine](operations.md#routine)) |
-| **Archive not written** | amber, `e2-capture`, 11 | Panel 17: `archive_age_s` growing. Briefly at receiver start while the sender is stopped: not a fault | tcpdump isn't writing: stopped, stuck, disk full, or SELinux denying it | `systemctl status wd2l-capture`, and restart it; space and label (`ls -dZ`) of `/var/lib/wd2l/pcap` ([archive](deployment/receiver.md#3-capture-archive)) |
+| **Archive not written** | amber, `e2-capture`, 11 | Panel 17: `archive_age_s` growing. Briefly at receiver start while the sender is stopped: not a fault | tcpdump isn't writing: stopped, stuck, disk full, or SELinux denying it | `systemctl status wd2l-capture`, and restart it; space and label (`ls -dZ`) of `/var/lib/wd2l/pcap` ([archive](../deployment/receiver.md#3-capture-archive)) |
 | **Time fault** | Time tile red | `time_reason`, e.g. "receiver: unsynced", "sender: unavailable", "clock skew 0.081 s > 0.05 s" | Times can't be trusted; events still arrive | `chronyc tracking` on that side, then its GPS receiver and time switch ([delays](operations.md#measuring-delays)) |
-| **Audit trail fault** | Audit tile red | `audit_ok` false or `audit_verify` `failed` | `audit_ok` false: can't write, or below the space floor. `failed`: the chain is broken, or the check couldn't run (journal: "could not start", "timeout") | Space and permissions on `/var/log/wd2l`, and the `audit_failure` reason. A broken chain: `sudo -u wd2l wd2l-audit-report verify --dir /var/log/wd2l`, compare the other copies, tell the security owner ([protection](audit-and-health.md#8-protecting-the-audit-trail)) |
+| **Audit trail fault** | Audit tile red | `audit_ok` false or `audit_verify` `failed` | `audit_ok` false: can't write, or below the space floor. `failed`: the chain is broken, or the check couldn't run (journal: "could not start", "timeout") | Space and permissions on `/var/log/wd2l`, and the `audit_failure` reason. A broken chain: `sudo -u wd2l wd2l-audit-report verify --dir /var/log/wd2l`, compare the other copies, tell the security owner ([protection](../design/audit-and-health.md#8-protecting-the-audit-trail)) |
 | **Receiver down** | Receiver last heard amber at 90 s, red at 15 min | Other panels frozen, often green; "WD2L - Receiver silent" | No health record reaches the SIEM: the receiver or host is down, or the SIEM is refusing | `systemctl status wd2l-receiver wd2l-capture`; `journalctl -u wd2l-receiver`. If it runs, check the SIEM's collector and the receiver's spool. Receiver only: replay the archive after the restart. Whole host: re-send the window |
 
 ## Limits

@@ -17,7 +17,7 @@ The source of truth is the code: `wd2l/wire.py` (frame), `wd2l/sender.py` (what 
 |---|---|
 | Interface | Log transfer, Enclave 1 central log server → Enclave 2 receiver host |
 | Direction | One way (simplex), Enclave 1 → Enclave 2. No return path at any layer |
-| Sensitivity levels | See the [README](../README.md) |
+| Sensitivity levels | See the [README](../../README.md) |
 | How one-way is enforced | Physically: only the network tap monitor port's transmit strand is connected to Enclave 2 |
 | Protocol stack | WD2L v1 frame / UDP / IPv4 / Ethernet II / fiber |
 | Sender | `wd2l-sender` on the central log server, egress NIC, `10.255.255.1`, UDP port `5514` |
@@ -57,7 +57,7 @@ summarizes the Enclave 2 side.
 | Item | Value | Notes |
 |---|---|---|
 | Medium | Fiber, **one strand** | The tap monitor port's TX to the receiver NIC's RX. The other strand isn't connected |
-| Speed and optics | Site value (1 G or 10 G) | 10GBASE-SR/LR optics usually report link with receive light only. 1000BASE-SX/LX usually needs auto-negotiation off at both ends. See [deployment/network.md](deployment/network.md) |
+| Speed and optics | Site value (1 G or 10 G) | 10GBASE-SR/LR optics usually report link with receive light only. 1000BASE-SX/LX usually needs auto-negotiation off at both ends. See [deployment/network.md](../deployment/network.md) |
 | Source of the signal | Network tap monitor port | Copies the log server → switch direction of the cable between the log server and the black-hole switch port |
 | MTU | 1500 (default) or 9000 | 9000 only if every device on the path accepts it. The sender's `--max-datagram` must match (1472 or 8972) |
 | Signal toward Enclave 1 | None | No strand. Enclave 2 equipment can't send anything back |
@@ -196,8 +196,8 @@ otherwise. Any other top-level key is dropped by the sender, and the receiver ig
 
 | Name | Type | Range | Units | When present | Meaning |
 |---|---|---|---|---|---|
-| `wd2l_tx_time` | number | 3 decimal places | seconds since 1970-01-01 UTC | Every event (unless `--no-tx-time`) | Sender's clock when it sent the event. Used to measure delays ([operations.md](operations.md#measuring-delays)) |
-| `wd2l_opaque` | string | `encrypted`, `compressed`, `high-entropy` | | Only on events carrying a blob that can't be inspected (unless `--no-opaque-check`) | What kind of blob ([ADR-0002](decisions/0002-opaque-content.md)) |
+| `wd2l_tx_time` | number | 3 decimal places | seconds since 1970-01-01 UTC | Every event (unless `--no-tx-time`) | Sender's clock when it sent the event. Used to measure delays ([operations.md](../operations/operations.md#measuring-delays)) |
+| `wd2l_opaque` | string | `encrypted`, `compressed`, `high-entropy` | | Only on events carrying a blob that can't be inspected (unless `--no-opaque-check`) | What kind of blob ([ADR-0002](../decisions/0002-opaque-content.md)) |
 | `wd2l_opaque_bytes` | integer | ≥ 256, except armor blocks (PGP message, encrypted private key, age file), which are flagged at any size | bytes | With `wd2l_opaque` | The blob's decoded size (estimated from the text for armor blocks) |
 | `wd2l_truncated` | integer | > 262,144 in practice | bytes | Only on events cut to fit the size limit | Original size of `_raw` (UTF-8) |
 | `wd2l_src_seq` | integer | 1, 2, 3, … | | Only with `--source-seq` (off in the deployed unit) | Line number per (host, source) within one sender run ([multiple-files.md](multiple-files.md)) |
@@ -347,7 +347,7 @@ There is no `boot` and there are no `prev_*` keys. Records streams aren't linked
 ## 11. Error detection and handling
 
 Nothing can be resent across a one-way link. Every problem is detected and reported in Enclave
-2. Lost events are then replayed from Enclave 1 ([operations.md](operations.md)).
+2. Lost events are then replayed from Enclave 1 ([operations.md](../operations/operations.md)).
 
 | Layer | Check | Done by | If it fails |
 |---|---|---|---|
@@ -366,7 +366,7 @@ Nothing can be resent across a one-way link. Every problem is detected and repor
 | Sender run | Every run reaches Enclave 2 | Receiver (via `boot` / `prev_stream`) | `stream_missing` record |
 
 All of these go to the SIEM as `sourcetype=wd2l:health` records, with alerts
-([deployment/receiver.md](deployment/receiver.md)).
+([deployment/receiver.md](../deployment/receiver.md)).
 
 ## 12. Security characteristics
 
@@ -385,7 +385,7 @@ All of these go to the SIEM as `sourcetype=wd2l:health` records, with alerts
   shouldn't cross is filtered there; wd2l doesn't drop events for their content.
 * **Opaque content:** long encrypted, compressed or random-looking blobs are flagged
   (`wd2l_opaque`) and alerted on in Enclave 2, but still cross
-  ([ADR-0002](decisions/0002-opaque-content.md)).
+  ([ADR-0002](../decisions/0002-opaque-content.md)).
 * **Hostile input:** the receiver treats everything as hostile. Sizes and memory are capped,
   only the shapes described here are accepted, and the rest is counted and dropped.
 
@@ -520,7 +520,7 @@ Records-stream events go to the audit index (`wd2l_audit`, its own token) or the
 never to the data index.
 
 It also writes its own status records (`sourcetype=wd2l:health`) to a separate index. See
-[deployment/receiver.md](deployment/receiver.md) and [operations.md](operations.md).
+[deployment/receiver.md](../deployment/receiver.md) and [operations.md](../operations/operations.md).
 
 ## 15. Site values to fill in
 

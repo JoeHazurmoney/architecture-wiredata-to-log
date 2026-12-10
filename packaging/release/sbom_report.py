@@ -200,7 +200,7 @@ def provenance_html(p: Dict[str, Any], release: bool) -> List[str]:
     if not p["is_image"]:
         return out + ['<p>These packages have no provenance file of their own. GitHub\'s build provenance covers them, '
                       'in the release\'s <code>attestations.jsonl</code>: see "GitHub build provenance, offline" in '
-                      '<code>docs/releasing.md</code>.</p>']
+                      '<code>docs/supply-chain/releasing.md</code>.</p>']
     if prov is None:
         return out + ['<p>Dry run: no provenance. A release carries it.</p>']
     repo = prov["repo"].rstrip("/")

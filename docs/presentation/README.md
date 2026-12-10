@@ -81,9 +81,9 @@ The cropped images are kept in `img/`, so a rebuild does not need the vault.
 Every number and every screen comes from a real lab run on 2026-12-08 (UTC). Nothing is mocked up, except slide 6, which is marked as an illustration.
 
 - **The followed event** was typed on the lab's log server and searched for in the lab's SIEM. It is event 1685 of stream `121bed284fe32dbb`. It crossed the link in 5 ms.
-- **The software lab runs** are `lab/run-lab.sh` with no options, with `--loss 1`, with `--receiver-outage`, with `--fault tap-down` and with `--files`. [Running the lab](../running-the-lab.md) explains each one.
-- **The packet layout and sizes** come from [the interface description](../interface-description.md).
-- **The six steps to production** follow [the architecture](../architecture.md) and [the network guide](../deployment/network.md).
+- **The software lab runs** are `lab/run-lab.sh` with no options, with `--loss 1`, with `--receiver-outage`, with `--fault tap-down` and with `--files`. [Running the lab](../lab/running-the-lab.md) explains each one.
+- **The packet layout and sizes** come from [the interface description](../design/interface-description.md).
+- **The six steps to production** follow [the architecture](../design/architecture.md) and [the network guide](../deployment/network.md).
 
 The lab uses a virtual switch in place of a real tap and fiber. The deck says so on slides 4 and 12.
 

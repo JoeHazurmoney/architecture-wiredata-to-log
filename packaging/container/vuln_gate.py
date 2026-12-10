@@ -39,7 +39,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 GATED = ("HIGH", "CRITICAL")
 FIELDS = ("id", "package", "reason", "expires", "approved_by")
-MAX_DAYS = 90                      # an exception's life, at most (docs/releasing.md)
+MAX_DAYS = 90                      # an exception's life, at most (docs/supply-chain/releasing.md)
 # The operating systems each scanner's data is known to cover, by the name the scanner reports for
 # the OS (Grype's distro, Trivy's OS family). Recognizing an OS isn't covering it: Red Hat's build
 # of Trivy recognizes Hummingbird, then checks it against a database with no advisories for it

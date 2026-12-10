@@ -59,7 +59,7 @@ sender runs, 0 bytes unread, 0 gaps, no replay, every event byte for byte.
 ## Full procedure (both sides, or link work)
 
 The commands are the same on RHEL and Ubuntu, and for the container units
-([containers.md](deployment/containers.md)): `systemctl stop` stops a container cleanly. Only
+([containers.md](../deployment/containers.md)): `systemctl stop` stops a container cleanly. Only
 keeping a unit from starting at boot differs: Quadlet generates the container units, so
 `systemctl disable` changes nothing and `enable` fails. Use `mask` and `unmask` (steps 2 and 7).
 The NIC names are the defaults (`ens224` on the log server, `ens256` on the receiver).

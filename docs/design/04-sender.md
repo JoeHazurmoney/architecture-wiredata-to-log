@@ -62,7 +62,7 @@ It adds these fields, in the event's `fields` object:
 | `wd2l_opaque` | Events with a long blob (unless `--no-opaque-check`) | `encrypted`, `compressed` or `high-entropy` | Encrypted data in a log is a visibility question. A flag makes it searchable ([ADR-0002](../decisions/0002-opaque-content.md)). |
 | `wd2l_opaque_bytes` | With `wd2l_opaque` | The blob's decoded size | Tells a short token from a large dump. |
 | `wd2l_truncated` | Events cut to fit `--max-event` | The original size of `_raw` in bytes | The event still crosses, and the SIEM shows it was cut. |
-| `wd2l_src_seq` | Only with `--source-seq` (off when deployed) | A line counter per (`host`, `source`) | Lets Enclave 2 rebuild interleaved files and name lost lines ([multiple-files.md](../multiple-files.md)). |
+| `wd2l_src_seq` | Only with `--source-seq` (off when deployed) | A line counter per (`host`, `source`) | Lets Enclave 2 rebuild interleaved files and name lost lines ([multiple-files.md](multiple-files.md)). |
 
 The sender always sets both opaque fields when the check is on, even to nothing. So a value the aggregator supplied can never stand. Only the sender can say a blob was found.
 
@@ -166,7 +166,7 @@ sequenceDiagram
 
 systemd sends `SIGTERM` and allows 30 s (`TimeoutStopSec=30`). `SIGINT` does the same.
 
-**Why drain rather than stop at once.** Stopping at once would lose every acknowledged byte in flight, with no record. The drain loses nothing if the aggregator was held first. That is why the planned-downtime order holds the aggregator before stopping the sender ([planned-downtime.md](../planned-downtime.md#the-rule)).
+**Why drain rather than stop at once.** Stopping at once would lose every acknowledged byte in flight, with no record. The drain loses nothing if the aggregator was held first. That is why the planned-downtime order holds the aggregator before stopping the sender ([planned-downtime.md](../operations/planned-downtime.md#the-rule)).
 
 ## The records stream
 
@@ -214,16 +214,16 @@ Frequent events, such as a client retrying a bad token, become one audit record 
 
 ## Limits and open points
 
-- **A crash can lose unnumbered input.** Up to one 256 KiB receive buffer per connection can be acknowledged to the aggregator and never numbered. No gap points to it. The aggregator's persistent queue narrows this, and the retention server still holds the events ([accreditation notes](../accreditation-notes.md#completeness)).
+- **A crash can lose unnumbered input.** Up to one 256 KiB receive buffer per connection can be acknowledged to the aggregator and never numbered. No gap points to it. The aggregator's persistent queue narrows this, and the retention server still holds the events ([accreditation notes](accreditation-notes.md#completeness)).
 - **The state file lags by up to one heartbeat.** `last_seq` is saved each second. After a crash, numbers sent after the last save are known to Enclave 2 only if they arrived. A tail lost on the wire in that last second leaves no trace.
 - **The auth token is a shared secret on localhost.** It stops mistakes, not a local attacker with read access to `/etc/wd2l`.
-- **`--source-seq` is off when deployed.** Turn it on only if someone needs files rebuilt from the SIEM ([multiple-files.md](../multiple-files.md)).
+- **`--source-seq` is off when deployed.** Turn it on only if someone needs files rebuilt from the SIEM ([multiple-files.md](multiple-files.md)).
 - **The opaque check is a tripwire.** It misses short blobs, other encodings and data hidden in ordinary text ([ADR-0002](../decisions/0002-opaque-content.md)).
 
 ## What the lab proved
 
 - Unit tests (`tests/test_sender.py`) cover pacing, the state file linking runs and the triple final heartbeat. They cover the drain reading what had arrived, and giving up on a connection that never goes quiet. They also check that nothing is sent after the final heartbeat.
-- `tests/test_runbook_texts.py` runs the sender and matches the log lines that [planned-downtime.md](../planned-downtime.md) tells operators to look for.
+- `tests/test_runbook_texts.py` runs the sender and matches the log lines that [planned-downtime.md](../operations/planned-downtime.md) tells operators to look for.
 - The lab's `--maintenance` run stops and starts the sender in the planned order: two linked runs, 0 bytes unread, no gaps.
 - The lab's fault runs freeze the sender (`sender-hang`) and stop it cleanly (`sender-stop`), and the receiver places each correctly.
 - The test hosts ran the sender from the RPMs and from the container image, with rsyslog feeding it.
@@ -234,7 +234,7 @@ Frequent events, such as a client retrying a bad token, become one audit record 
 
 - `wd2l/sender.py`: the input server, numbering, sending, heartbeats, state and shutdown.
 - [log-server.md](../deployment/log-server.md): install, the egress NIC, the firewall, every option, and the aggregator's settings.
-- [interface-description.md](../interface-description.md#8-heartbeat-message): every heartbeat key.
-- [multiple-files.md](../multiple-files.md): `--source-seq` and rebuilding files.
+- [interface-description.md](interface-description.md#8-heartbeat-message): every heartbeat key.
+- [multiple-files.md](multiple-files.md): `--source-seq` and rebuilding files.
 - [ADR-0002](../decisions/0002-opaque-content.md): why opaque content is flagged and still crosses.
-- [planned-downtime.md](../planned-downtime.md): the stop and start order, and why.
+- [planned-downtime.md](../operations/planned-downtime.md): the stop and start order, and why.

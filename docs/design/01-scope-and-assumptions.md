@@ -58,7 +58,7 @@ These are left out on purpose. Each one says why.
 | Replacing a listed cross-domain product | The design relies on the site's acceptance of the one-strand fiber method. A commercial data diode can replace the tap-to-receiver segment if approvers require one. |
 | A message bus in Enclave 2 | The pcap archive already is the replayable log ([ADR-0001](../decisions/0001-enclave-2-message-queue.md)). |
 | Writing rebuilt events to files in production | Files need rotation, and rotation can lose events with no record ([ADR-0003](../decisions/0003-receiver-to-siem-delivery.md)). |
-| Rebuilding the original log files | The SIEM gets events. Rebuilding a file byte for byte is a separate check ([multiple-files.md](../multiple-files.md)). |
+| Rebuilding the original log files | The SIEM gets events. Rebuilding a file byte for byte is a separate check ([multiple-files.md](multiple-files.md)). |
 | Being a SIEM or a dashboard product | Any SIEM that takes the HTTP event collector format works. The design ships Splunk examples only as examples. |
 
 ## What the design assumes
@@ -83,7 +83,7 @@ Each row says what the design takes as true, and what changes if it is wrong. "N
 | L3 | The receiver NIC reports link with receive light only. | 1000BASE-SX/LX usually needs auto-negotiation off at both ends ([network.md](../deployment/network.md)). | Not yet verified on real hardware. |
 | L4 | The black-hole switch port keeps the log server's link up and drops every frame. | Without link, most NICs won't transmit. A leaky port floods other traffic onto the cable. | Not yet verified on real hardware. |
 | L5 | A healthy fiber loses almost nothing. | Big events suffer first, because one lost piece loses the event. Use MTU 9000 if every device allows it. | Holds in the lab. |
-| L6 | The cable, the tap and the log server are under Enclave 1's physical and administrative controls. | Anyone on the cable could inject frames. The checks catch accidents, not forgery. | A site decision. See [accreditation notes](../accreditation-notes.md#integrity-and-authenticity). |
+| L6 | The cable, the tap and the log server are under Enclave 1's physical and administrative controls. | Anyone on the cable could inject frames. The checks catch accidents, not forgery. | A site decision. See [accreditation notes](accreditation-notes.md#integrity-and-authenticity). |
 
 ### The log aggregator
 
@@ -139,7 +139,7 @@ Each row says what the design takes as true, and what changes if it is wrong. "N
 
 ## Design principles
 
-The rules below shape every later page. [architecture.md](../architecture.md#design-rules-and-why) lists the as-built rules too.
+The rules below shape every later page. [architecture.md](architecture.md#design-rules-and-why) lists the as-built rules too.
 
 | # | Principle | Why | What it costs |
 |---|---|---|---|
@@ -158,9 +158,9 @@ The rules below shape every later page. [architecture.md](../architecture.md#des
 
 - **The physical layer is unproven.** No real tap, switch port or fiber has carried the link yet. The checks are in [network.md](../deployment/network.md).
 - **No log retention server has been built.** Re-sending is designed and documented, not run.
-- **No authenticity on the wire.** An HMAC per event is the suggested option ([accreditation notes](../accreditation-notes.md#integrity-and-authenticity)). Page [14](14-encrypting-the-payload.md) covers encryption.
+- **No authenticity on the wire.** An HMAC per event is the suggested option ([accreditation notes](accreditation-notes.md#integrity-and-authenticity)). Page [14](14-encrypting-the-payload.md) covers encryption.
 - **The sensitivity rule is the site's call.** wd2l can't check it. It is an input to the design, not a feature.
-- **Seven owner decisions are open,** from the audit event list to permanent gaps. They are listed in the [accreditation notes](../accreditation-notes.md#open-items-for-the-security-and-system-owners).
+- **Seven owner decisions are open,** from the audit event list to permanent gaps. They are listed in the [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners).
 
 ## What the lab proved
 
@@ -173,7 +173,7 @@ The rules below shape every later page. [architecture.md](../architecture.md#des
 ## Where the detail lives
 
 - [README](../../README.md): the problem, the direction rule and the status.
-- [architecture.md](../architecture.md): the pieces, the design rules and the failure table.
-- [interface-description.md](../interface-description.md): every byte that crosses.
-- [accreditation-notes.md](../accreditation-notes.md): the one-way argument, residual risks and open items.
+- [architecture.md](architecture.md): the pieces, the design rules and the failure table.
+- [interface-description.md](interface-description.md): every byte that crosses.
+- [accreditation-notes.md](accreditation-notes.md): the one-way argument, residual risks and open items.
 - [Decision records](../decisions/): why each larger choice was made. Page [13](13-decisions.md) summarises them.

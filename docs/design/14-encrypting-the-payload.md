@@ -11,7 +11,7 @@ This page is a design note. It explains how wd2l could send its data encrypted, 
 
 ## Where wd2l stands today
 
-wd2l sends every event in the clear. The [interface description](../interface-description.md#12-security-characteristics) says so plainly.
+wd2l sends every event in the clear. The [interface description](interface-description.md#12-security-characteristics) says so plainly.
 
 | Property | Today | Why that was accepted |
 |---|---|---|
@@ -235,7 +235,7 @@ The second-to-last row shows why the Enclave 1 retention copy matters even more 
 | D. Encrypt below wd2l | Yes | Depends on the device | None | The site already runs link encryptors that work one-way with pre-placed keys. |
 | E. A shared secret key in place of certificates | Yes | Yes, but both sides hold the same secret | Medium | The site has a process to carry secret keys, and moves media in one direction only. |
 
-Option B is the smallest step that closes the authenticity gap. The [accreditation notes](../accreditation-notes.md#integrity-and-authenticity) already name a keyed hash as the route to it. Option D keeps wd2l unchanged, and a product team would have to confirm that the device needs no return path. Option E trades certificates for one secret, which can travel in the same direction as the logs. It means a secret key sits on media, and either side could forge the other.
+Option B is the smallest step that closes the authenticity gap. The [accreditation notes](accreditation-notes.md#integrity-and-authenticity) already name a keyed hash as the route to it. Option D keeps wd2l unchanged, and a product team would have to confirm that the device needs no return path. Option E trades certificates for one secret, which can travel in the same direction as the logs. It means a secret key sits on media, and either side could forge the other.
 
 ## Limits and open points
 
@@ -252,8 +252,8 @@ Nothing. The lab, the test suite and the test hosts all run version 1 frames in 
 
 ## Where the detail lives
 
-- [Interface description](../interface-description.md): today's frame, its security characteristics and the rules for changing the format.
-- [Accreditation notes](../accreditation-notes.md): what the integrity checks do and don't prove today.
+- [Interface description](interface-description.md): today's frame, its security characteristics and the rules for changing the format.
+- [Accreditation notes](accreditation-notes.md): what the integrity checks do and don't prove today.
 - [ADR-0002](../decisions/0002-opaque-content.md): how encrypted content *inside* a log line is flagged. That is a different question from encrypting the link.
 - [11. Security and hardening](11-security-and-hardening.md): the controls that protect the link today.
 - [06. Loss detection and reconciliation](06-loss-detection-and-reconciliation.md): the accounting that must keep working without a key.

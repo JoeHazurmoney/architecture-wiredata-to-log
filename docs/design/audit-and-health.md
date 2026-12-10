@@ -2,7 +2,7 @@
 
 How wd2l records what it does and how it shows where a fault is: the design as built (wd2l 0.2.0
 and later). To watch the system day to day, use the dashboard in
-[state-of-health.md](state-of-health.md); to act on an alert, [operations.md](operations.md).
+[state-of-health.md](../operations/state-of-health.md); to act on an alert, [operations.md](../operations/operations.md).
 Decisions still open for the security and system owners are in the
 [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners).
 
@@ -20,10 +20,10 @@ Two goals, one design:
 | Item | As built |
 |---|---|
 | Retention | 1 year for audit records, on both sides (e.g. NIST AU-11, or the period a SOC 2 retention policy sets) |
-| Direction | Audit and health data stays in the enclave that made it, or crosses from Enclave 1 to Enclave 2 with the logs. Nothing goes back ([the direction rule in the README](../README.md)) |
+| Direction | Audit and health data stays in the enclave that made it, or crosses from Enclave 1 to Enclave 2 with the logs. Nothing goes back ([the direction rule in the README](../../README.md)) |
 | SIEM | In Enclave 2 only. Enclave 1 has a central log server and a log retention server, no SIEM |
-| Delivery | The receiver posts straight to the SIEM's HTTP event collector, with no event files and no forwarder ([ADR-0003](decisions/0003-receiver-to-siem-delivery.md)). Audit records go the same way, on their own token and index |
-| Enclave 1 copy | The log retention server keeps every event for 1 year, and is the proposed 1-year home of wd2l's Enclave 1 audit files ([retention-server.md](deployment/retention-server.md#6-wd2l-audit-files)) |
+| Delivery | The receiver posts straight to the SIEM's HTTP event collector, with no event files and no forwarder ([ADR-0003](../decisions/0003-receiver-to-siem-delivery.md)). Audit records go the same way, on their own token and index |
+| Enclave 1 copy | The log retention server keeps every event for 1 year, and is the proposed 1-year home of wd2l's Enclave 1 audit files ([retention-server.md](../deployment/retention-server.md#6-wd2l-audit-files)) |
 | Time | A GPS receiver in each enclave → a switch serving time at stratum 2 → hosts running chrony at stratum 3 |
 | Health view | In Enclave 2's SIEM. Enclave 1 has no live view; section 5 shows how its state still reaches Enclave 2 |
 
@@ -168,7 +168,7 @@ the newest archive file hasn't been written for 15 s, `archive_stale` is set (ru
 catches a stuck tcpdump. The archive is judged against the newest packet seen when it was
 sampled (every 5 s), so it isn't set before the first packet after a start, or on the first
 packet after downtime: the newest file is old because nothing was sent. The delays (`wd2l_rx_time − wd2l_tx_time`, index time − `wd2l_rx_time`)
-are SIEM searches ([operations.md](operations.md#measuring-delays)).
+are SIEM searches ([operations.md](../operations/operations.md#measuring-delays)).
 
 **Code:** `wd2l/hostinfo.py`, `wd2l/sender.py`, `wd2l/receiver.py`, `wd2l/outputs.py`.
 
@@ -181,7 +181,7 @@ frame's `digest`.
 * **The sender** adds each event as it numbers it and sends the running value in every heartbeat
   (`events_hash`). The heartbeat's `seq` is the cut: the value covers events 1 … `seq`.
 * **The receiver** adds each event once it is delivered, as
-  [ADR-0003](decisions/0003-receiver-to-siem-delivery.md) defines it (the SIEM answered 200, or the
+  [ADR-0003](../decisions/0003-receiver-to-siem-delivery.md) defines it (the SIEM answered 200, or the
   event is in the on-disk spool), after the outputs' failures are applied. It compares at the
   highest cut whose events are all resolved (delivered or declared a gap) and durable.
 * **Equal values** prove the receiver delivered exactly the events the sender numbered up to the
@@ -213,7 +213,7 @@ alert therefore fires only for an unbalanced stream with no open or dropped gaps
 permanent gap is open item 7 in the accreditation notes.
 
 **The SIEM's own completeness** (from its collector on) is a search in
-[operations.md](operations.md#alert-reconciliation-not-balanced).
+[operations.md](../operations/operations.md#alert-reconciliation-not-balanced).
 
 **`wd2l-audit-report`** is for assessors and reviews. `verify` checks one chain (`--dir`, with
 `--upto` and `--upto-hash`) or a SIEM export (`--export`; `--complete` also fails on missing
@@ -334,7 +334,7 @@ problem. A planned stop doesn't have this problem, because the final heartbeat s
 
 The dashboard that draws these records (20 panels, a mockup, and the Splunk Dashboard Studio file
 `deploy/receiver/splunk/wd2l-health-dashboard.json`) is described in
-[state-of-health.md](state-of-health.md).
+[state-of-health.md](../operations/state-of-health.md).
 
 **Code:** `wd2l/fault.py` (`evaluate`), `wd2l/receiver.py`, `lab/check_fault.py`.
 

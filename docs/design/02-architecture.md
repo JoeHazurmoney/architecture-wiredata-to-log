@@ -104,7 +104,7 @@ flowchart LR
 - The black-hole switch port drops everything arriving, and sends no CDP, LLDP or STP.
 - Even a connected second strand would reach the tap's monitor port, which isn't bridged to the inline ports. Confirm that for each tap model.
 
-The [accreditation notes](../accreditation-notes.md#why-data-cant-flow-from-enclave-2-to-enclave-1) give the full argument and a light-meter check.
+The [accreditation notes](accreditation-notes.md#why-data-cant-flow-from-enclave-2-to-enclave-1) give the full argument and a light-meter check.
 
 **What Enclave 2 checks.** Every frame must be IPv4 UDP to the black-hole address and port, from the sender's address and port. Every frame carries a CRC-32. Every rebuilt event must match its length and SHA-256. Its body must be one fixed JSON shape. Records on the records stream must name the Enclave 1 sender, so Enclave 1 can't write records about Enclave 2.
 
@@ -167,7 +167,7 @@ Nothing can be asked for again across a one-way link. So the design keeps two co
 | Duplicates | Events that had already arrived land twice | Events already delivered are skipped |
 | Effect on balance | The old stream stays unbalanced for good | The old stream balances again |
 
-The gap's `reason` says which copy to use. `not_received` means the packets never reached the capture NIC, so only Enclave 1 has them, unless the receiver was down while tcpdump kept capturing. `receiver_restart` and `output_dropped` mean the archive has them. Page [06](06-loss-detection-and-reconciliation.md) explains the reasons, and the [operations guide](../operations.md#gap-reasons) says what to do for each.
+The gap's `reason` says which copy to use. `not_received` means the packets never reached the capture NIC, so only Enclave 1 has them, unless the receiver was down while tcpdump kept capturing. `receiver_restart` and `output_dropped` mean the archive has them. Page [06](06-loss-detection-and-reconciliation.md) explains the reasons, and the [operations guide](../operations/operations.md#gap-reasons) says what to do for each.
 
 **Why not one copy.** The retention copy alone would turn every receiver restart into a re-send, with new numbers and a stream that never balances. The archive alone can't recover anything lost before the capture NIC. Each copy is cheap compared with losing logs that are evidence.
 
@@ -192,7 +192,7 @@ Page [12](12-failure-modes-and-recovery.md) covers what happens when any of thes
 - **One sender, one receiver.** The deployed design has one log server and one link. The receiver accepts only that sender's address and port (`--src-ip`, `--src-port`).
 - **The SIEM is the only consumer.** A second consumer in Enclave 2 would reopen [ADR-0001](../decisions/0001-enclave-2-message-queue.md).
 - **The spool size is fixed in code** at 10 GiB. A `--spool-max` option is an open action item in ADR-0001.
-- **Re-sent events never rebalance the old stream.** How to close such a permanent gap is open item 7 in the [accreditation notes](../accreditation-notes.md#open-items-for-the-security-and-system-owners).
+- **Re-sent events never rebalance the old stream.** How to close such a permanent gap is open item 7 in the [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners).
 - **The retention server is designed, not built.**
 
 ## What the lab proved
@@ -206,9 +206,9 @@ Page [12](12-failure-modes-and-recovery.md) covers what happens when any of thes
 
 ## Where the detail lives
 
-- [architecture.md](../architecture.md): the pieces, the design rules and the full failure table.
-- [interface-description.md](../interface-description.md): the protocol stack and every field.
-- [accreditation-notes.md](../accreditation-notes.md): the one-way argument and residual risks.
+- [architecture.md](architecture.md): the pieces, the design rules and the full failure table.
+- [interface-description.md](interface-description.md): the protocol stack and every field.
+- [accreditation-notes.md](accreditation-notes.md): the one-way argument and residual risks.
 - [Deployment guides](../deployment/network.md): network, [log server](../deployment/log-server.md), [retention server](../deployment/retention-server.md), [receiver](../deployment/receiver.md) and [containers](../deployment/containers.md).
-- [operations.md](../operations.md): replay, re-send and the alerts.
+- [operations.md](../operations/operations.md): replay, re-send and the alerts.
 - [ADR-0001](../decisions/0001-enclave-2-message-queue.md) and [ADR-0003](../decisions/0003-receiver-to-siem-delivery.md): why there is no queue and no event file in Enclave 2.

@@ -725,7 +725,7 @@ def provenance_doc(wheel_sha=WHEEL_SHA, runtime=BASE, mirror=True):
             notes["mirror"] = "ghcr.io/joehazurmoney/wd2l-base/python@sha256:" + digest
         return {"uri": uri, "digest": {"sha256": digest}, "annotations": notes}
     return {"buildDefinition": {
-        "buildType": "https://github.com/o/r/blob/main/docs/releasing.md#how-a-release-is-built",
+        "buildType": "https://github.com/o/r/blob/main/docs/supply-chain/releasing.md#how-a-release-is-built",
         "externalParameters": {"workflow": {"ref": "refs/tags/v9.9.0", "repository": REPO_URL,
                                             "path": ".github/workflows/release.yml"},
                                "containerfile": "packaging/container/Containerfile"},

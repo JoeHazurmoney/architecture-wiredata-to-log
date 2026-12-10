@@ -1,5 +1,5 @@
 # git-cliff's configuration: the changelog in every release, wd2l-<version>-changelog.md
-# (docs/releasing.md, "Conventions"; docs/decisions/0008-release-manifest.md). It reads only the
+# (docs/supply-chain/releasing.md, "Conventions"; docs/decisions/0008-release-manifest.md). It reads only the
 # commit text, never a forge's API, so it renders offline from the release's source bundle.
 # The groups follow the commit convention's types (packaging/ci/check_title.py); a test keeps
 # the two in step. Commits from before the convention are grouped by pattern, not rejected.

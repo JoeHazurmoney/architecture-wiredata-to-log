@@ -1,4 +1,4 @@
-"""The log lines docs/planned-downtime.md tells operators to look for, as the code writes them
+"""The log lines docs/operations/planned-downtime.md tells operators to look for, as the code writes them
 (#143). Each test finds the runbook's wording, then runs the code and matches what it logged, so
 rewording either side fails here."""
 import json
@@ -22,7 +22,7 @@ SID = 0x1111
 
 def runbook() -> str:
     """planned-downtime.md on one line: it wraps its sentences."""
-    with open(os.path.join(REPO, "docs", "planned-downtime.md"), encoding="utf-8") as f:
+    with open(os.path.join(REPO, "docs", "operations", "planned-downtime.md"), encoding="utf-8") as f:
         return " ".join(f.read().split())
 
 

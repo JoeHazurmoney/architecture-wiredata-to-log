@@ -9,7 +9,7 @@
 The question: should Enclave 2 put a message queue (Kafka or similar) between `wd2l-receiver`
 and the SIEM?
 
-How Enclave 2 works today ([architecture.md](../architecture.md)):
+How Enclave 2 works today ([architecture.md](../design/architecture.md)):
 
 * The capture NIC feeds two things. tcpdump keeps an hourly pcap archive for 7 days.
   `wd2l-receiver` rebuilds the events and sends them to the SIEM's HTTP event collector (HEC).
@@ -27,7 +27,7 @@ Constraints:
 * The link is one-way UDP. Nothing in Enclave 2 can slow the sender down.
 * Under 1,000 events/s (about 8 Mbit/s), and one consumer: the SIEM (Splunk in practice).
 * The receiver uses only the Python standard library. The
-  [accreditation notes](../accreditation-notes.md) count that as a security property.
+  [accreditation notes](../design/accreditation-notes.md) count that as a security property.
 * NIST SP 800-53 Rev 5, Moderate. Every new Enclave 2 component has to be hardened, patched and
   monitored.
 
@@ -129,7 +129,7 @@ It duplicates the archive's role.
   Making it configurable is a one-option change. It doesn't need a cluster.
 * **"Delivered" would move to the queue.** Today the receiver's gap tracking ends at the SIEM.
   With a queue it ends at the queue. The planned reconciliation
-  ([audit design](../audit-and-health.md), section 7) would then prove "the queue has
+  ([audit design](../design/audit-and-health.md), section 7) would then prove "the queue has
   everything", not "the SIEM has everything".
 * **Standard library only.** A Kafka client inside the receiver breaks a property the
   accreditation notes rely on. Option B avoids that.
@@ -142,7 +142,7 @@ It duplicates the archive's role.
 * **Easier:** no new cluster to build, accredit, patch or monitor. The delivery guarantee stays
   end to end, from the sender to the SIEM.
 * **Harder:** SIEM outages longer than the spool need a manual archive replay
-  ([operations.md](../operations.md#replay-from-the-capture-archive)) within the archive's 7 days.
+  ([operations.md](../operations/operations.md#replay-from-the-capture-archive)) within the archive's 7 days.
   A second consumer would need new work.
 * **Revisit** when any of these happens:
   1. Something besides the SIEM needs the full stream in Enclave 2.

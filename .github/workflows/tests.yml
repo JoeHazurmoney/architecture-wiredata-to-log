@@ -104,7 +104,7 @@ jobs:
       - run: sudo lab/run-lab.sh --chrony-udp
       - name: --chrony-addr against a real chronyd, not the lab's stand-in
         run: podman run --rm -v "$PWD:/src:ro" "$(packaging/ci/tool --ref alma10)" bash /src/packaging/ci/chrony-smoke.sh
-      - name: The key-generation command in docs/releasing.md works (a throwaway key)
+      - name: The key-generation command in docs/supply-chain/releasing.md works (a throwaway key)
         run: |
           COSIGN_PASSWORD=throwaway TOOL_ENV=COSIGN_PASSWORD \
             packaging/ci/tool cosign generate-key-pair --output-key-prefix ci-throwaway
@@ -168,7 +168,7 @@ jobs:
           category: trivy-image-arm64
 
   landed-title:
-    # The commit convention on what landed (docs/releasing.md, "Conventions"): pr-title.yml
+    # The commit convention on what landed (docs/supply-chain/releasing.md, "Conventions"): pr-title.yml
     # checked the title, but it can be edited after that check. Warns, never fails, and isn't
     # in ci-ok: a red main for a wording slip would teach people to ignore red.
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -179,7 +179,7 @@ jobs:
       - run: git log -1 --format=%s | python3 packaging/ci/check_title.py --warn
 
   signing-key-scope:
-    # The signing key belongs in the `release` environment only (docs/releasing.md, one-time
+    # The signing key belongs in the `release` environment only (docs/supply-chain/releasing.md, one-time
     # setup). This job names no environment, so secrets.* here holds only repository and
     # organization secrets: the key showing up means any branch's workflow can read it. Only
     # the comparison's result is used, never the value. On main only, like landed-title.
@@ -191,7 +191,7 @@ jobs:
           REPO_KEY: ${{ secrets.COSIGN_PRIVATE_KEY != '' }}
         run: |
           [ "$REPO_KEY" = false ] || {
-            echo "COSIGN_PRIVATE_KEY is a repository secret: delete it there, keep the release environment's (docs/releasing.md)" >&2
+            echo "COSIGN_PRIVATE_KEY is a repository secret: delete it there, keep the release environment's (docs/supply-chain/releasing.md)" >&2
             exit 1
           }
 

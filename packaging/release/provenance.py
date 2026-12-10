@@ -36,7 +36,7 @@ def predicate(env: Mapping[str, str], wheel_name: str, wheel_sha256: str,
                      "digest": {"sha256": f["digest"].split(":", 1)[1]}, "annotations": notes})
     return {
         "buildDefinition": {
-            "buildType": "%s/%s/blob/main/docs/releasing.md#how-a-release-is-built" % (server, repo),
+            "buildType": "%s/%s/blob/main/docs/supply-chain/releasing.md#how-a-release-is-built" % (server, repo),
             "externalParameters": {
                 "workflow": {"ref": env["GITHUB_REF"], "repository": "%s/%s" % (server, repo),
                              "path": workflow.split("@")[0].split("/", 2)[-1] if workflow else ""},

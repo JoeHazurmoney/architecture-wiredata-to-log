@@ -3,13 +3,13 @@
 Material for a security review of this transfer: the one-way argument, what each side trusts, and
 the risks that remain. This is an engineering write-up, not a formal assessment. How the
 software itself is built, signed and delivered (SLSA Build L3, the supply-chain controls and
-their gaps) is in [supply-chain-security.md](supply-chain-security.md) and
-[supply-chain-controls.md](supply-chain-controls.md).
+their gaps) is in [supply-chain-security.md](../supply-chain/supply-chain-security.md) and
+[supply-chain-controls.md](../supply-chain/supply-chain-controls.md).
 
 ## The transfer
 
 * **Direction:** Enclave 1 → Enclave 2 only. Content: log events (text) and heartbeat counters.
-* **Sensitivity levels:** see the [README](../README.md).
+* **Sensitivity levels:** see the [README](../../README.md).
 * **Enclave 1:** central log server (log aggregator + `wd2l-sender`), black-hole switch port, network tap.
   Also in Enclave 1, but off the transfer path: the log retention server, which keeps a 1-year
   copy of everything the aggregator collects and is the source for replaying lost events.
@@ -66,7 +66,7 @@ Every event the sender numbers is either delivered or reported as lost. It's nev
 missing. Shown in the lab with 1% injected loss: every lost event was reported by exact sequence
 number, with no false reports. Loss isn't recovered automatically (nothing can come back). The
 operator replays the lost time window from the Enclave 1 log retention server
-(`docs/operations.md`).
+(`docs/operations/operations.md`).
 
 This holds across a receiver crash: an event counts as delivered only once the SIEM accepted it
 or it is on disk, so anything in memory at a crash is reported (`reason=receiver_restart`) and
@@ -87,8 +87,8 @@ aggregator, but no gap record points to them.
 
 ## Encrypted or opaque content
 
-Given the direction rule in the [README](../README.md), encrypted content in a log is mainly a
-visibility question. [ADR-0002](decisions/0002-opaque-content.md) has the full reasoning.
+Given the direction rule in the [README](../../README.md), encrypted content in a log is mainly a
+visibility question. [ADR-0002](../decisions/0002-opaque-content.md) has the full reasoning.
 
 * **What is detected:** `wd2l-sender` flags events whose text carries a long blob that can't be
   inspected. Blobs are base64, base64url or hex of 256 decoded bytes or more, or a PGP or age
@@ -140,7 +140,7 @@ says.
    `wd2l_auditor` role (`deploy/receiver/splunk/authorize.conf`), holder not yet named.
 5. **Enclave 1 audit files.** Confirm the log retention server as their 1-year home, so they
    survive a rebuild of the log server. *Until decided:* the official copy is the one on the log
-   server ([retention-server.md](deployment/retention-server.md#6-wd2l-audit-files)).
+   server ([retention-server.md](../deployment/retention-server.md#6-wd2l-audit-files)).
 6. **Framework and retention.** Which framework the system is assessed under, and its retention
    period. *Until decided:* 1 year throughout (the seal timer deletes files after 366 days; the
    example keeps `wd2l_audit` 366 days).

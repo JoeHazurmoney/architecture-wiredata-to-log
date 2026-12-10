@@ -1,6 +1,6 @@
 {
   "title": "wd2l state of health",
-  "description": "Where is the fault? Transfer status, pipeline, loss, reconciliation, time and audit trail. See docs/state-of-health.md in the wd2l repo.",
+  "description": "Where is the fault? Transfer status, pipeline, loss, reconciliation, time and audit trail. See docs/operations/state-of-health.md in the wd2l repo.",
   "inputs": {
     "input_time": {
       "type": "input.timerange",
