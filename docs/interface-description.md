@@ -123,7 +123,7 @@ fragment" bit.
 ## 6. Application layer: WD2L frame
 
 Every UDP payload is exactly one WD2L frame. All integers are unsigned and big-endian. Offsets
-are from the start of the UDP payload. Add 42 for the offset in the Ethernet frame, or 50 if one
+are from the start of the UDP payload. Add 42 for the offset in the Ethernet frame, or 46 if one
 VLAN tag is present.
 
 | Offset | Size | Field | Type | Value or range | Notes |
