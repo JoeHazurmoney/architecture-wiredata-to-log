@@ -192,9 +192,15 @@ jobs:
             quay="quay.io/hummingbird/${name#registry.access.redhat.com/hi/}"
             O -r "$name@$digest" "$BASE_MIRROR:$tag-${digest:7:12}"
             children=$(jq -r '.manifests[] | select(.platform.os == "linux" and (.platform.architecture == "amd64" or .platform.architecture == "arm64")) | .digest' "base-evidence/index-$i.json")
-            for d in "$digest" $children; do for s in att sbom sig; do
-              O "$quay:sha256-${d#sha256:}.$s" "$BASE_MIRROR:sha256-${d#sha256:}.$s"
-            done; done
+            # The provenance and SBOM come from Red Hat's mirror, where base-verify and the base
+            # record read them. The signature comes from the registry the image is pulled from:
+            # the mirror stopped serving the .sig tags (#305).
+            for d in "$digest" $children; do
+              for s in att sbom; do
+                O "$quay:sha256-${d#sha256:}.$s" "$BASE_MIRROR:sha256-${d#sha256:}.$s"
+              done
+              O "$name:sha256-${d#sha256:}.sig" "$BASE_MIRROR:sha256-${d#sha256:}.sig"
+            done
           done
           name=$(jq -r ".[$last].name" $f)
           rel=$(jq -r '.config.Labels.release' "base-evidence/config-$last-amd64.json")
