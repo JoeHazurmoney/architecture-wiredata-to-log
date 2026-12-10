@@ -1,4 +1,4 @@
-## wd2l host audit rules, Enclave 1 log server (docs/audit-and-health.md section 8).
+## wd2l host audit rules, Enclave 1 log server (docs/design/audit-and-health.md section 8).
 ## Copy to /etc/audit/rules.d/wd2l.rules, then: sudo augenrules --load
 ## Each watch is a syscall rule for 64- and 32-bit syscalls, which augenrules loads without
 ## warnings (#110). A dir= rule needs its directory; a path= rule needs the file's directory.

@@ -10,7 +10,7 @@ The question: what happens if encrypted data shows up in the Enclave 1 log strea
 that it's encrypted, and what should we do about it?
 
 * Until now wd2l didn't look at log content. `_raw` crossed exactly as received, and the
-  [accreditation notes](../accreditation-notes.md) listed content filtering as out of scope.
+  [accreditation notes](../design/accreditation-notes.md) listed content filtering as out of scope.
 * Encrypted data in a log can be harmless (a certificate, a compressed debug dump, a token an
   application logs), evidence an analyst needs (malware traffic in a proxy log), or a way to move
   information that shouldn't move.
@@ -151,4 +151,4 @@ release.
 2. [ ] Review the first weeks of alerts and record the known benign sources.
 3. [ ] Optional: also flag executables (MZ and ELF headers) and other encodings (base32, base85).
 4. [x] Once the audit module exists: an `opaque_content` audit record
-   ([audit design](../audit-and-health.md), section 4). Done: the sender writes it.
+   ([audit design](../design/audit-and-health.md), section 4). Done: the sender writes it.

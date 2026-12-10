@@ -241,10 +241,10 @@ Send them:
 
 ## Related
 
-* [Releasing wd2l](../releasing.md#bringing-a-release-into-an-enclave): what a release holds and how to verify each part.
+* [Releasing wd2l](../supply-chain/releasing.md#bringing-a-release-into-an-enclave): what a release holds and how to verify each part.
 * [Containers: upgrade and roll back](../deployment/containers.md#upgrade-and-roll-back) and [bring the image in](../deployment/containers.md#bring-the-image-in-offline).
 * [Log server guide](../deployment/log-server.md) and [receiver guide](../deployment/receiver.md): the RPM install.
-* [Planned downtime](../planned-downtime.md): the order of the stop and start.
+* [Planned downtime](../operations/planned-downtime.md): the order of the stop and start.
 * [Release 1.4.0 notes](../releases/1.4.0.md): an example of the notes to read.
 * [Design: deployment and packaging](../design/10-deployment-and-packaging.md).
 * [Stop, start and restart](stop-start-and-restart.md), [Roll back an upgrade](roll-back-an-upgrade.md) and [Daily health check](daily-health-check.md).

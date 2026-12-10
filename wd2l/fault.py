@@ -1,4 +1,4 @@
-"""Where is the fault? The receiver's decision rules (docs/audit-and-health.md §10).
+"""Where is the fault? The receiver's decision rules (docs/design/audit-and-health.md §10).
 
 evaluate() takes one snapshot of signals and returns the first rule that matches: a status
 (ok, amber, red), the suspected segment, the rule number and a sentence for the operator. Every

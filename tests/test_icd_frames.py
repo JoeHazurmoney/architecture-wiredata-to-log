@@ -1,4 +1,4 @@
-"""The wire format against the two frames captured in docs/interface-description.md §13.
+"""The wire format against the two frames captured in docs/design/interface-description.md §13.
 
 The other wire tests round-trip frames through the same code, so a change made on both sides at
 once (byte order, field order, what the CRC covers) would pass them, and still break every
@@ -14,7 +14,7 @@ import zlib
 from wd2l import wire
 
 ICD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs",
-                   "interface-description.md")
+                   "design", "interface-description.md")
 ETH_IP_UDP = 14 + 20 + 8        # the WD2L frame starts at offset 0x2A
 STREAM = 0xfc9cb69060036d8f
 

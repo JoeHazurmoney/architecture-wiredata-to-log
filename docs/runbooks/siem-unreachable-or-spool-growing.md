@@ -160,5 +160,5 @@ Send them:
 ## Related
 
 - Design: [SIEM delivery](../design/08-siem-delivery.md).
-- Detail: [Operations](../operations.md#routine) (spool and rejected events), [Receiver guide, SIEM](../deployment/receiver.md#5-siem), [Receiver guide, options](../deployment/receiver.md#4-receiver), [ADR-0003](../decisions/0003-receiver-to-siem-delivery.md).
+- Detail: [Operations](../operations/operations.md#routine) (spool and rejected events), [Receiver guide, SIEM](../deployment/receiver.md#5-siem), [Receiver guide, options](../deployment/receiver.md#4-receiver), [ADR-0003](../decisions/0003-receiver-to-siem-delivery.md).
 - Neighbours: [Replay a time window](replay-a-time-window.md), [Free disk space](free-disk-space.md), [Rotate the SIEM token and trust keys](rotate-the-siem-token-and-trust-keys.md), [Daily health check](daily-health-check.md).

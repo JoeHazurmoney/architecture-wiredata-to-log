@@ -77,7 +77,7 @@ head -n <N> /var/log/secure | sha256sum                     # Enclave 1: the sam
 ```
 
 In the lab, `--interleave` merges the sample files by each line's own timestamp
-([running-the-lab.md](running-the-lab.md#8-run-real-log-files-through-and-verify-byte-for-byte)):
+([running-the-lab.md](../lab/running-the-lab.md#8-run-real-log-files-through-and-verify-byte-for-byte)):
 17,624 lines, the source file changing 501 times between consecutive events, all three rebuilt
 with matching hashes; with `--loss 1`, each damaged file lists exactly the missing line numbers
 the receiver's gaps imply.

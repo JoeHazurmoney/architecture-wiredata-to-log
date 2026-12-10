@@ -4,7 +4,7 @@ import re
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DASH = os.path.join(REPO, "deploy", "receiver", "splunk", "wd2l-health-dashboard.json")
-DOC = os.path.join(REPO, "docs", "state-of-health.md")
+DOC = os.path.join(REPO, "docs", "operations", "state-of-health.md")
 
 
 def load():

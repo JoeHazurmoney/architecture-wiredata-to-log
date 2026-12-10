@@ -71,7 +71,7 @@ Every gap carries one `reason`. The reason says where the loss happened, and so 
 | `receiver_restart` | Holes still open, or events not yet confirmed, when the receiver last stopped or crashed | In the archive | Replay the archive |
 | `output_dropped` | Received and checked, but the memory queue or the spool was full | In the archive | Fix the SIEM or the disk, then replay |
 
-The [operations guide](../operations.md#gap-reasons) gives the steps for each. The fault rules use the reasons too. New `not_received` gaps with capture NIC errors point at the fiber. With kernel drops, they point at the receiver host ([07](07-audit-and-health.md)).
+The [operations guide](../operations/operations.md#gap-reasons) gives the steps for each. The fault rules use the reasons too. New `not_received` gaps with capture NIC errors point at the fiber. With kernel drops, they point at the receiver host ([07](07-audit-and-health.md)).
 
 ## Heartbeats and silence
 
@@ -148,7 +148,7 @@ Gap records say what was lost. Reconciliation proves the rest arrived, unchanged
 
 **What equal values prove.** The receiver delivered exactly the events the sender numbered up to the cut. Each event is unchanged, and each sits under its own number. A lost, duplicated, changed or renumbered event would make the sums differ.
 
-**What it doesn't prove.** It uses no key. Someone who controls the sender, or the cable, could make both sides agree on false events. It also stops at the SIEM's collector: whether the SIEM still holds what it accepted is a separate search ([operations.md](../operations.md#alert-reconciliation-not-balanced)).
+**What it doesn't prove.** It uses no key. Someone who controls the sender, or the cable, could make both sides agree on false events. It also stops at the SIEM's collector: whether the SIEM still holds what it accepted is a separate search ([operations.md](../operations/operations.md#alert-reconciliation-not-balanced)).
 
 ### The counts on each side
 
@@ -181,7 +181,7 @@ There are two ways back, and they end differently.
 
 **Why a re-send can't rebalance.** The re-sent events get new numbers in a different run. The old run's hash still lacks their terms under the old numbers. The `gap` records and the re-sent events together are the record of what happened.
 
-**Permanent gaps are an open item.** Past such a gap, the old stream's set hash can no longer show a later event that was changed but still valid. Two fixes are proposed: an audit record by which an operator accepts a gap, or set hashes per block of numbers. Until the owners decide, the stream stays red on the dashboard, and the reconciliation alert stays quiet for it. This is open item 7 in the [accreditation notes](../accreditation-notes.md#open-items-for-the-security-and-system-owners).
+**Permanent gaps are an open item.** Past such a gap, the old stream's set hash can no longer show a later event that was changed but still valid. Two fixes are proposed: an audit record by which an operator accepts a gap, or set hashes per block of numbers. Until the owners decide, the stream stays red on the dashboard, and the reconciliation alert stays quiet for it. This is open item 7 in the [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners).
 
 ## Bounded memory, and what it costs
 
@@ -211,7 +211,7 @@ The promise covers numbered events. These sit outside it, by design or by physic
 ## Limits and open points
 
 - **Permanent gaps:** open item 7, above.
-- **No authenticity:** an HMAC per event is the suggested option ([accreditation notes](../accreditation-notes.md#integrity-and-authenticity)). Page [14](14-encrypting-the-payload.md) discusses encryption.
+- **No authenticity:** an HMAC per event is the suggested option ([accreditation notes](accreditation-notes.md#integrity-and-authenticity)). Page [14](14-encrypting-the-payload.md) discusses encryption.
 - **"Delivered" isn't "indexed".** HEC indexer acknowledgement would close that ([ADR-0001](../decisions/0001-enclave-2-message-queue.md)).
 - **A replay needs a person.** Nothing fills gaps by itself. The alerts make sure someone knows.
 
@@ -221,14 +221,14 @@ The promise covers numbered events. These sit outside it, by design or by physic
 - With the receiver stopped mid-run, the archive replay delivered exactly the missing events, with no duplicates. With it killed, nothing was lost, and some events arrived twice, as designed.
 - The planned-downtime run gave two linked sender runs, no gaps and nothing to replay.
 - Unit tests cover each link case: a tail lost before a crash, a run never seen, runs skipped entirely, and a boot reset. They also cover a crash with unconfirmed events, and a replay that restores the balance. A lost final heartbeat still ends the stream with its reconcile record.
-- On real logs with `--interleave --loss 1`, each damaged file listed exactly the missing line numbers that the gaps implied ([multiple-files.md](../multiple-files.md)).
+- On real logs with `--interleave --loss 1`, each damaged file listed exactly the missing line numbers that the gaps implied ([multiple-files.md](multiple-files.md)).
 - Not tested: a re-send from a real retention server, and the limits above at full scale.
 
 ## Where the detail lives
 
 - `wd2l/receiver.py`: `StreamTracker`, `RangeSet`, the run links and the gap reports.
 - `wd2l/reconcile.py`: `SetHash` and `StreamReconciler`.
-- [interface-description.md](../interface-description.md#9-streams-and-sequence-numbers): the stream and number rules.
-- [audit-and-health.md](../audit-and-health.md#7-reconciliation): reconciliation as built, and [the fault rules](../audit-and-health.md#10-where-is-the-fault-the-rules).
-- [operations.md](../operations.md): health records, gap reasons, the alerts, replay and re-send.
-- [accreditation-notes.md](../accreditation-notes.md#completeness): the completeness argument and its one exception.
+- [interface-description.md](interface-description.md#9-streams-and-sequence-numbers): the stream and number rules.
+- [audit-and-health.md](audit-and-health.md#7-reconciliation): reconciliation as built, and [the fault rules](audit-and-health.md#10-where-is-the-fault-the-rules).
+- [operations.md](../operations/operations.md): health records, gap reasons, the alerts, replay and re-send.
+- [accreditation-notes.md](accreditation-notes.md#completeness): the completeness argument and its one exception.

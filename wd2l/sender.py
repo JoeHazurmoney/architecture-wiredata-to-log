@@ -8,7 +8,7 @@ sequence number and counters, so the receiver can tell "quiet" from "broken".
 With --state, the sender also counts its own restarts and tells the receiver which stream came
 before this one and how far it got, so the receiver can spot a lost tail or a whole missed run.
 
-Section numbers (§N) are docs/audit-and-health.md's; "ICD §N" is docs/interface-description.md's.
+Section numbers (§N) are docs/design/audit-and-health.md's; "ICD §N" is docs/design/interface-description.md's.
 """
 
 from __future__ import annotations

@@ -50,7 +50,7 @@ Why split into three? A log server should not carry `tcpdump` and a capture scri
 **The install does as little as it can.**
 
 - Nothing is enabled. The admin starts each unit when the host is ready.
-- `dnf upgrade` does not restart wd2l. A restart is a planned event, done in the order in [planned-downtime.md](../planned-downtime.md). A package manager restarting a log link without warning could lose events.
+- `dnf upgrade` does not restart wd2l. A restart is a planned event, done in the order in [planned-downtime.md](../operations/planned-downtime.md). A package manager restarting a log link without warning could lose events.
 - `dnf remove` stops the units and removes the code, units and SELinux modules. It leaves what wd2l wrote or the site added: the audit trail, the state, the spool, the archive, the token files, an edited env file (as `.rpmsave`) and the user and group. Removing a package must never delete evidence.
 - Env files are `%config(noreplace)`, so an upgrade keeps edits and puts the new default beside them as `.rpmnew`.
 
@@ -189,7 +189,7 @@ The release ships a script, `wd2l-<version>-verify-release.py`, that does the wh
 4. That the source bundle's tag is the manifest's commit.
 5. The image tar's signature.
 
-The same checks can be run by hand with `cosign verify-blob`, `sha256sum -c`, `cosign verify` and `cosign verify-attestation`. [releasing.md](../releasing.md#bringing-a-release-into-an-enclave) has the commands.
+The same checks can be run by hand with `cosign verify-blob`, `sha256sum -c`, `cosign verify` and `cosign verify-attestation`. [releasing.md](../supply-chain/releasing.md#bringing-a-release-into-an-enclave) has the commands.
 
 Three design points are worth knowing:
 
@@ -197,7 +197,7 @@ Three design points are worth knowing:
 - **There is no transparency log.** Signing uses a key pair with no log and no timestamp service, because an enclave cannot reach one. Every verification passes `--insecure-ignore-tlog`, which only means "do not look in the public log". What counts is the key check and exit status 0.
 - **The provenance names the base images.** The signed attestation lists the commit and the exact Red Hat base digests the image was built on, so the person installing can see what is inside.
 
-Page 11 and [supply-chain-security.md](../supply-chain-security.md) cover why these controls exist. This page needs only the order: verify, then load or install, then check with `rpm -V`, then start in the planned order.
+Page 11 and [supply-chain-security.md](../supply-chain/supply-chain-security.md) cover why these controls exist. This page needs only the order: verify, then load or install, then check with `rpm -V`, then start in the planned order.
 
 ## Limits and open points
 
@@ -222,7 +222,7 @@ Not tested: a real tap and switch, and any host other than the test hosts.
 ## Where the detail lives
 
 - [log-server.md](../deployment/log-server.md), [receiver.md](../deployment/receiver.md), [containers.md](../deployment/containers.md), [retention-server.md](../deployment/retention-server.md): the install guides.
-- [releasing.md](../releasing.md): how a release is built and how to bring one into an enclave.
+- [releasing.md](../supply-chain/releasing.md): how a release is built and how to bring one into an enclave.
 - [ADR-0004](../decisions/0004-container-base-image.md), [ADR-0005](../decisions/0005-quadlet.md), [ADR-0006](../decisions/0006-release-artifacts-and-signing.md).
 - Runbooks: [Upgrade the sender and receiver](../runbooks/upgrade-the-sender-and-receiver.md), [Roll back an upgrade](../runbooks/roll-back-an-upgrade.md), [Back up and rebuild a host](../runbooks/back-up-and-rebuild-a-host.md), [Move a native host to containers](../runbooks/move-a-native-host-to-containers.md).
 - Files: `packaging/rpm/wd2l.spec`, `packaging/rpm/rpmify.py`, `packaging/container/Containerfile`, `deploy/log-server/`, `deploy/receiver/`, `deploy/common/`.

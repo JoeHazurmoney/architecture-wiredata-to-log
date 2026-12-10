@@ -10,7 +10,7 @@ enhancement, this page gives:
 
 The SLSA walkthrough, the supply chain end to end and the full list of gaps are in
 [supply-chain-security.md](supply-chain-security.md). The audit controls (AU-2 to AU-12) are
-mapped in [audit-and-health.md, section 11](audit-and-health.md#11-control-mapping-examples) and
+mapped in [audit-and-health.md, section 11](../design/audit-and-health.md#11-control-mapping-examples) and
 aren't repeated here.
 
 **As of:** 1.4.0, 2026-10-30.
@@ -134,9 +134,9 @@ Totals: Met 33, Partly met 20, Gap 6, Customer 6, Not applicable 1 (66 controls 
 
 > Employ the principle of least privilege, allowing only authorized accesses for users (or processes acting on behalf of users) that are necessary to accomplish assigned organizational tasks.
 
-**How wd2l meets it:** For the build and release pipeline. The default token is read-only. Each workflow and job asks only for the permissions it uses. Only `attest.yml` may hold an OIDC token. The signing key reaches only the two gated jobs. The `assets` job, which builds the manifest, has no secrets and only reads. The scanners don't get registry credentials. In the product, the receiver runs unprivileged with only `CAP_NET_RAW` ([accreditation-notes.md](accreditation-notes.md#what-enclave-2-trusts)).
+**How wd2l meets it:** For the build and release pipeline. The default token is read-only. Each workflow and job asks only for the permissions it uses. Only `attest.yml` may hold an OIDC token. The signing key reaches only the two gated jobs. The `assets` job, which builds the manifest, has no secrets and only reads. The scanners don't get registry credentials. In the product, the receiver runs unprivileged with only `CAP_NET_RAW` ([accreditation-notes.md](../design/accreditation-notes.md#what-enclave-2-trusts)).
 
-**Evidence:** `test_only_attest_yml_can_get_an_oidc_token`, `test_assets_are_made_once_without_secrets_or_a_token`, `test_no_workflow_hands_its_secrets_on`; [`packaging/ci/tool`](../packaging/ci/tool) (`PUSHERS`).
+**Evidence:** `test_only_attest_yml_can_get_an_oidc_token`, `test_assets_are_made_once_without_secrets_or_a_token`, `test_no_workflow_hands_its_secrets_on`; [`packaging/ci/tool`](../../packaging/ci/tool) (`PUSHERS`).
 
 ### AC-6(1) Authorize Access to Security Functions
 
@@ -148,7 +148,7 @@ Totals: Met 33, Partly met 20, Gap 6, Customer 6, Not applicable 1 (66 controls 
 
 **How wd2l meets it:** The security functions of the supply chain are signing, attesting, approving a release and approving a security review. Access to each is limited: the key is an environment secret of `release`; the OIDC token exists only in `attest.yml`; the gates name a required reviewer; `v*` tags are admin-only.
 
-**Evidence:** as for AC-6; [ADR-0006, key management](decisions/0006-release-artifacts-and-signing.md#key-management).
+**Evidence:** as for AC-6; [ADR-0006, key management](../decisions/0006-release-artifacts-and-signing.md#key-management).
 
 **Gap:** [G3](supply-chain-security.md#gaps-and-how-to-close-them): admins can bypass `security-review`.
 
@@ -166,7 +166,7 @@ Totals: Met 33, Partly met 20, Gap 6, Customer 6, Not applicable 1 (66 controls 
 * the release manifest records who approved each gate;
 * GitHub's release attestation records the published release.
 
-**Evidence:** [ADR-0006](decisions/0006-release-artifacts-and-signing.md), [ADR-0007](decisions/0007-slsa-build-l3.md), [ADR-0008](decisions/0008-release-manifest.md); `gh release verify v<version>`.
+**Evidence:** [ADR-0006](../decisions/0006-release-artifacts-and-signing.md), [ADR-0007](../decisions/0007-slsa-build-l3.md), [ADR-0008](../decisions/0008-release-manifest.md); `gh release verify v<version>`.
 
 **Limit:** the key signatures carry no timestamp ([G12](supply-chain-security.md#gaps-and-how-to-close-them)).
 
@@ -184,7 +184,7 @@ Totals: Met 33, Partly met 20, Gap 6, Customer 6, Not applicable 1 (66 controls 
 
 **How wd2l meets it:** For what wd2l ships. Every input is pinned and under version control: base images and tool images by digest, actions by commit SHA, Python tools by hash, runner labels by version. Each release records the baseline in its manifest: the commit, every file's SHA-256, the image and base digests, and the pinned actions and tools. Dependabot reviews the pins each week, and each release starts by bringing them up to date. The site's own baseline of its hosts is the customer's.
 
-**Evidence:** [releasing.md, keeping the pins current](releasing.md#keeping-the-pins-current); [ADR-0008](decisions/0008-release-manifest.md); `test_no_job_runs_on_a_moving_runner_label`.
+**Evidence:** [releasing.md, keeping the pins current](releasing.md#keeping-the-pins-current); [ADR-0008](../decisions/0008-release-manifest.md); `test_no_job_runs_on_a_moving_runner_label`.
 
 ### CM-3 Configuration Change Control
 
@@ -203,7 +203,7 @@ Totals: Met 33, Partly met 20, Gap 6, Customer 6, Not applicable 1 (66 controls 
 * **Records:** each change closes an issue, and the PR title is a Conventional Commit. The issue, the PR and the squash commit are kept, and each release's manifest and changelog list them.
 * **Security impact:** a change that brings in a fixable High or Critical stops at the `security-review` gate.
 
-**Evidence:** the `main` ruleset; [releasing.md, conventions](releasing.md#conventions); [ADR-0008](decisions/0008-release-manifest.md).
+**Evidence:** the `main` ruleset; [releasing.md, conventions](releasing.md#conventions); [ADR-0008](../decisions/0008-release-manifest.md).
 
 **Gap:** [G1](supply-chain-security.md#gaps-and-how-to-close-them): no one but the author reviews or approves a change. There is no change control board (part g); the customer may name one.
 
@@ -222,7 +222,7 @@ Totals: Met 33, Partly met 20, Gap 6, Customer 6, Not applicable 1 (66 controls 
 
 The results stay with the run, and the release manifest lists the PRs.
 
-**Evidence:** [releasing.md, how a release is built](releasing.md#how-a-release-is-built); [`tests.yml`](../.github/workflows/tests.yml), [`image.yml`](../.github/workflows/image.yml), [`rpm.yml`](../.github/workflows/rpm.yml).
+**Evidence:** [releasing.md, how a release is built](releasing.md#how-a-release-is-built); [`tests.yml`](../../.github/workflows/tests.yml), [`image.yml`](../../.github/workflows/image.yml), [`rpm.yml`](../../.github/workflows/rpm.yml).
 
 ### CM-5 Access Restrictions for Change
 
@@ -263,7 +263,7 @@ The results stay with the run, and the release manifest lists the PRs.
 * **Settings the site supplies:** the deployment guides set them (systemd sandboxing, nftables, a signature policy).
 * **Host baselines:** the customer's.
 
-**Evidence:** [`check_image.py`](../packaging/container/check_image.py), [`check_containerfile.py`](../packaging/container/check_containerfile.py), [deployment/](deployment/).
+**Evidence:** [`check_image.py`](../../packaging/container/check_image.py), [`check_containerfile.py`](../../packaging/container/check_containerfile.py), [deployment/](../deployment/).
 
 ### CM-8 System Component Inventory
 
@@ -284,7 +284,7 @@ The results stay with the run, and the release manifest lists the PRs.
 
 Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap fails the release. `sbom_diff` shows that each image is its base plus wd2l, less pip, and nothing else. The SBOMs are release files, so the signature and the provenance cover them. The site's inventory of its own systems is the customer's.
 
-**Evidence:** [ADR-0009](decisions/0009-sbom-content.md), [ADR-0010](decisions/0010-sbom-generator.md), [`sbom_enrich.py`](../packaging/container/sbom_enrich.py), [`sbom_diff.py`](../packaging/container/sbom_diff.py), [`package_sbom.py`](../packaging/release/package_sbom.py).
+**Evidence:** [ADR-0009](../decisions/0009-sbom-content.md), [ADR-0010](../decisions/0010-sbom-generator.md), [`sbom_enrich.py`](../../packaging/container/sbom_enrich.py), [`sbom_diff.py`](../../packaging/container/sbom_diff.py), [`package_sbom.py`](../../packaging/release/package_sbom.py).
 
 ### CM-14 Signed Components
 
@@ -293,7 +293,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 > Prevent the installation of [Assignment: organization-defined software and firmware components] without verification that the component has been digitally signed using a certificate that is recognized and approved by the organization.
 
 **How wd2l meets it:**
-* **Images:** signed with the release key. Podman's signature policy refuses an unsigned image or one signed with another key ([containers.md](deployment/containers.md#signature-policy-registry-pulls)), and an image tar is checked with `cosign verify --local-image` before import.
+* **Images:** signed with the release key. Podman's signature policy refuses an unsigned image or one signed with another key ([containers.md](../deployment/containers.md#signature-policy-registry-pulls)), and an image tar is checked with `cosign verify --local-image` before import.
 * **Release files:** covered by the signed `SHA256SUMS`, checked by `verify-release`.
 * **Who approves the key:** the security owner approves `cosign.pub`, carried in from a trusted channel.
 
@@ -337,7 +337,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 * **(e) Sharing:** results go in the run's summary, in Code scanning, and in each release's vulnerability summary and signed scan attestation.
 * **(f) Fresh data:** the scanners update their data on each run.
 
-**Evidence:** [ADR-0011](decisions/0011-vulnerability-scanners.md); [releasing.md, security review](releasing.md#security-review) and [when to move them](releasing.md#when-to-move-them); [`vuln_gate.py`](../packaging/container/vuln_gate.py), [`image-rescan.yml`](../.github/workflows/image-rescan.yml).
+**Evidence:** [ADR-0011](../decisions/0011-vulnerability-scanners.md); [releasing.md, security review](releasing.md#security-review) and [when to move them](releasing.md#when-to-move-them); [`vuln_gate.py`](../../packaging/container/vuln_gate.py), [`image-rescan.yml`](../../.github/workflows/image-rescan.yml).
 
 **Gap:** [G3](supply-chain-security.md#gaps-and-how-to-close-them): admins can bypass the review gate. Scanning the site's hosts is the customer's.
 
@@ -349,7 +349,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 
 **How wd2l meets it:** Grype's and Trivy's databases are fetched fresh before each scan, on every PR, release and monthly rescan. The scanner images themselves are pinned and moved by Dependabot each week.
 
-**Evidence:** [`image.yml`](../.github/workflows/image.yml) `vuln-scan`; [`tools.Containerfile`](../packaging/ci/tools.Containerfile).
+**Evidence:** [`image.yml`](../../.github/workflows/image.yml) `vuln-scan`; [`tools.Containerfile`](../../packaging/ci/tools.Containerfile).
 
 ### RA-5(3) Breadth and Depth of Coverage
 
@@ -359,7 +359,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 
 **How wd2l meets it:** Coverage is defined and reported: each result says which scanner covered which kind of package, and a scanner without data for the image's OS is raised as a warning on the run. Two scanners cover the image; the RPMs and the Python package are described by SBOMs.
 
-**Evidence:** [ADR-0011](decisions/0011-vulnerability-scanners.md), [`tool_warnings.py`](../packaging/container/tool_warnings.py).
+**Evidence:** [ADR-0011](../decisions/0011-vulnerability-scanners.md), [`tool_warnings.py`](../../packaging/container/tool_warnings.py).
 
 **Gap:** [G8](supply-chain-security.md#gaps-and-how-to-close-them): only Grype covers the Hardened image's OS packages.
 
@@ -379,7 +379,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 
 > Identify critical system components and functions by performing a criticality analysis for [Assignment: organization-defined systems, system components, or system services] at [Assignment: organization-defined decision points in the system development life cycle].
 
-**How wd2l meets it:** The design names its critical components: the one-way link, the receiver's parsing of untrusted input, the audit trail, and in the supply chain, the signing key, `attest.yml` and the base image ([accreditation-notes.md](accreditation-notes.md), [ADR-0007](decisions/0007-slsa-build-l3.md)). There is no criticality analysis as a separate document at decision points the customer has set.
+**How wd2l meets it:** The design names its critical components: the one-way link, the receiver's parsing of untrusted input, the audit trail, and in the supply chain, the signing key, `attest.yml` and the base image ([accreditation-notes.md](../design/accreditation-notes.md), [ADR-0007](../decisions/0007-slsa-build-l3.md)). There is no criticality analysis as a separate document at decision points the customer has set.
 
 **Gap:** [G14](supply-chain-security.md#gaps-and-how-to-close-them); the decision points are the customer's to define.
 
@@ -396,7 +396,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 
 **How wd2l meets it:** The development life cycle is documented and enforced by the forge: issue, PR, CI, security review, release, rescan ([releasing.md](releasing.md)). Security is built into each step, and the ADRs record each design decision. The security owner's role is named. Fitting it into the customer's risk process (part d) is the customer's.
 
-**Evidence:** [releasing.md](releasing.md), [docs/decisions/](decisions/).
+**Evidence:** [releasing.md](releasing.md), [docs/decisions/](../decisions/).
 
 ### SA-8 Security and Privacy Engineering Principles
 
@@ -407,13 +407,13 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 **How wd2l meets it:** The principles applied include:
 * **Least privilege:** AC-6.
 * **Least functionality:** a minimal base, with no shell and no package manager.
-* **Minimized trust in inputs:** Enclave 2 trusts nothing from the wire ([accreditation-notes.md](accreditation-notes.md#what-enclave-2-trusts)).
+* **Minimized trust in inputs:** Enclave 2 trusts nothing from the wire ([accreditation-notes.md](../design/accreditation-notes.md#what-enclave-2-trusts)).
 * **Defense in depth:** a physical one-way link, then host controls.
 * **Standard library only:** nothing third-party to review or patch.
 * **Fail visibly:** every lost event is reported.
 * **Verifiable releases:** offline checks of everything that ships.
 
-**Evidence:** [architecture.md](architecture.md), [ADR-0004](decisions/0004-container-base-image.md), [accreditation-notes.md](accreditation-notes.md).
+**Evidence:** [architecture.md](../design/architecture.md), [ADR-0004](../decisions/0004-container-base-image.md), [accreditation-notes.md](../design/accreditation-notes.md).
 
 ### SA-10 Developer Configuration Management
 
@@ -432,7 +432,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 * **(c, d)** A change lands only through an approved PR that closes an issue, and each release's manifest lists every PR with its issues.
 * **(e)** Security flaws are tracked as issues labelled `security`. A release lists the open ones as Known issues, and the monthly rescan opens new ones.
 
-**Evidence:** [releasing.md, conventions](releasing.md#conventions); [ADR-0008](decisions/0008-release-manifest.md).
+**Evidence:** [releasing.md, conventions](releasing.md#conventions); [ADR-0008](../decisions/0008-release-manifest.md).
 
 **Gap:** [G1](supply-chain-security.md#gaps-and-how-to-close-them): the approver of a PR is its author.
 
@@ -448,7 +448,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 * GitHub's L3 provenance;
 * `verify-release`, which checks all of them in one step.
 
-**Evidence:** [releasing.md, bringing a release into an enclave](releasing.md#bringing-a-release-into-an-enclave); [`verify_release.py`](../packaging/release/verify_release.py).
+**Evidence:** [releasing.md, bringing a release into an enclave](releasing.md#bringing-a-release-into-an-enclave); [`verify_release.py`](../../packaging/release/verify_release.py).
 
 ### SA-10(4) Trusted Generation
 
@@ -458,7 +458,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 
 **How wd2l meets it:** The `reproducible` job builds the wheel, the sdist and the image a second time from the same inputs, compares them with the first build byte for byte, and fails the run on any difference, showing what differs. Between releases, the manifest gives line counts per file type and a link that compares the two commits. `sbom_diff` compares each image with its base.
 
-**Evidence:** `test_a_build_that_does_not_reproduce_fails`; [`check_dist.py`](../packaging/check_dist.py); [ADR-0008](decisions/0008-release-manifest.md).
+**Evidence:** `test_a_build_that_does_not_reproduce_fails`; [`check_dist.py`](../../packaging/check_dist.py); [ADR-0008](../decisions/0008-release-manifest.md).
 
 ### SA-10(5) Mapping Integrity for Version Control
 
@@ -488,7 +488,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 * releases are immutable once published;
 * `gh release verify` checks GitHub's release attestation.
 
-**Evidence:** [ADR-0006](decisions/0006-release-artifacts-and-signing.md); [releasing.md](releasing.md#bringing-a-release-into-an-enclave).
+**Evidence:** [ADR-0006](../decisions/0006-release-artifacts-and-signing.md); [releasing.md](releasing.md#bringing-a-release-into-an-enclave).
 
 ### SA-11 Developer Testing and Evaluation
 
@@ -510,7 +510,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 * **(c) Evidence:** the run logs, the artifacts and each release's files.
 * **(d, e) Flaws:** tracked as issues and fixed through PRs that close them.
 
-**Evidence:** [`tests/`](../tests/), [running-the-lab.md](running-the-lab.md), [`tests.yml`](../.github/workflows/tests.yml).
+**Evidence:** [`tests/`](../../tests/), [running-the-lab.md](../lab/running-the-lab.md), [`tests.yml`](../../.github/workflows/tests.yml).
 
 ### SA-11(1) Static Code Analysis
 
@@ -533,7 +533,7 @@ Each component has a supplier and a SHA-256, and each file has a SHA-256. A gap 
 > (d) Produces evidence that meets the following acceptance criteria: [Assignment: organization-defined acceptance criteria].
 
 **How wd2l meets it:**
-* **The transfer:** the threats are analyzed in [accreditation-notes.md](accreditation-notes.md) (residual risks) and [ADR-0002](decisions/0002-opaque-content.md).
+* **The transfer:** the threats are analyzed in [accreditation-notes.md](../design/accreditation-notes.md) (residual risks) and [ADR-0002](../decisions/0002-opaque-content.md).
 * **The supply chain:** SLSA's threat model is applied in [supply-chain-security.md](supply-chain-security.md#threats-and-where-theyre-addressed).
 * **Vulnerability analysis:** RA-5.
 
@@ -562,7 +562,7 @@ The parameters (tools, rigor, acceptance criteria) haven't been set by the custo
 * **The lab:** it runs the sender and receiver end to end with injected loss.
 * **Not used:** dynamic analysis tools beyond these, such as sanitizers or a coverage-guided fuzzer.
 
-**Evidence:** [`tests/test_wire.py`](../tests/test_wire.py), [`tests/test_packets.py`](../tests/test_packets.py), [running-the-lab.md](running-the-lab.md).
+**Evidence:** [`tests/test_wire.py`](../../tests/test_wire.py), [`tests/test_packets.py`](../../tests/test_packets.py), [running-the-lab.md](../lab/running-the-lab.md).
 
 ### SA-15 Development Process, Standards, and Tools
 
@@ -583,7 +583,7 @@ The parameters (tools, rigor, acceptance criteria) haven't been set by the custo
   * changes to the process or tools made only through `main`'s rules.
 * **(b) Review:** Dependabot and the pins review the tools each week. The security owner sets the requirements.
 
-**Evidence:** [releasing.md](releasing.md), [`tools.Containerfile`](../packaging/ci/tools.Containerfile), [ADR-0008](decisions/0008-release-manifest.md).
+**Evidence:** [releasing.md](releasing.md), [`tools.Containerfile`](../../packaging/ci/tools.Containerfile), [ADR-0008](../decisions/0008-release-manifest.md).
 
 ### SA-15(3) Criticality Analysis
 
@@ -605,7 +605,7 @@ The parameters (tools, rigor, acceptance criteria) haven't been set by the custo
 
 **How wd2l meets it:** The image is a minimal Hardened base with no shell, no package manager and no setuid file, running as non-root, with nothing beside wd2l's own files. On 1.1.0's wheel it had 65 components and 7 known vulnerabilities, against 207 and 535 for the same wd2l on UBI 9. wd2l itself uses only the Python standard library. The receiver reads one raw socket and accepts one flow.
 
-**Evidence:** [ADR-0004](decisions/0004-container-base-image.md); [`check_image.py`](../packaging/container/check_image.py); the README's comparison.
+**Evidence:** [ADR-0004](../decisions/0004-container-base-image.md); [`check_image.py`](../../packaging/container/check_image.py); the README's comparison.
 
 ### SA-15(7) Automated Vulnerability Analysis
 
@@ -622,7 +622,7 @@ The parameters (tools, rigor, acceptance criteria) haven't been set by the custo
 * **(b, c) Exploitability and mitigation:** decided by the security owner at the review gate, and recorded as exceptions that expire within 90 days.
 * **(d) Delivery:** each release carries its vulnerability summaries and a signed scan attestation on each image.
 
-**Evidence:** [ADR-0011](decisions/0011-vulnerability-scanners.md), [`vuln-exceptions.json`](../packaging/container/vuln-exceptions.json).
+**Evidence:** [ADR-0011](../decisions/0011-vulnerability-scanners.md), [`vuln-exceptions.json`](../../packaging/container/vuln-exceptions.json).
 
 **Gap:** [G6](supply-chain-security.md#gaps-and-how-to-close-them) (no analysis of wd2l's own source); [G10](supply-chain-security.md#gaps-and-how-to-close-them) (no VEX).
 
@@ -638,7 +638,7 @@ The parameters (tools, rigor, acceptance criteria) haven't been set by the custo
 * **What it's made of and what's known against it:** the SBOMs and the vulnerability summaries.
 * **What was approved:** the manifest, with its approvals and the issues it resolves, and the changelog.
 
-**Evidence:** [ADR-0008](decisions/0008-release-manifest.md); [releasing.md, one-time setup](releasing.md#one-time-setup) (immutable releases).
+**Evidence:** [ADR-0008](../decisions/0008-release-manifest.md); [releasing.md, one-time setup](releasing.md#one-time-setup) (immutable releases).
 
 ### SA-22 Unsupported System Components
 
@@ -648,7 +648,7 @@ The parameters (tools, rigor, acceptance criteria) haven't been set by the custo
 > b. Provide the following options for alternative sources for continued support for unsupported components [Selection (one or more): in-house support; [Assignment: organization-defined support from external providers]].
 
 **How wd2l meets it:**
-* **Supported components only:** the Python runtime and OS come from Red Hat's Hardened Images, which Red Hat supports. The base's Python version is a recorded decision ([ADR-0004](decisions/0004-container-base-image.md)), and the base moves by digest each week.
+* **Supported components only:** the Python runtime and OS come from Red Hat's Hardened Images, which Red Hat supports. The base's Python version is a recorded decision ([ADR-0004](../decisions/0004-container-base-image.md)), and the base moves by digest each week.
 * **Unsupported pins:** a pin to a retired digest is caught each week by `pin-check`.
 * **Python 3.9:** wd2l still supports it on EL9 hosts for native installs. Whether that's acceptable depends on the host OS's support, which is the customer's.
 
@@ -667,7 +667,7 @@ The parameters (tools, rigor, acceptance criteria) haven't been set by the custo
 * **Keyless signing:** no long-lived key; Fulcio issues a certificate per run.
 * **Inherited:** the keys of GitHub, Fulcio and Rekor.
 
-**Evidence:** [ADR-0006, key management](decisions/0006-release-artifacts-and-signing.md#key-management); [releasing.md, one-time setup](releasing.md#one-time-setup).
+**Evidence:** [ADR-0006, key management](../decisions/0006-release-artifacts-and-signing.md#key-management); [releasing.md, one-time setup](releasing.md#one-time-setup).
 
 **Gap:** [G4](supply-chain-security.md#gaps-and-how-to-close-them) (a software key, no set cryptoperiod) and [G12](supply-chain-security.md#gaps-and-how-to-close-them) (trust root refresh).
 
@@ -685,7 +685,7 @@ The parameters (tools, rigor, acceptance criteria) haven't been set by the custo
 
 Which algorithms and modules the customer requires is theirs to set.
 
-**Evidence:** [ADR-0006](decisions/0006-release-artifacts-and-signing.md); [`fips_check.py`](../packaging/container/fips_check.py).
+**Evidence:** [ADR-0006](../decisions/0006-release-artifacts-and-signing.md); [`fips_check.py`](../../packaging/container/fips_check.py).
 
 ## SI: System and Information Integrity
 
@@ -704,7 +704,7 @@ Which algorithms and modules the customer requires is theirs to set.
 * **(c) Timelines:** 7 days for a Critical and 30 for a High, from the issue to a patch release.
 * **(d) Configuration management:** fixes go through the same PR process as any change.
 
-Installing updates on the site's hosts is the customer's ([planned-downtime.md](planned-downtime.md)).
+Installing updates on the site's hosts is the customer's ([planned-downtime.md](../operations/planned-downtime.md)).
 
 **Evidence:** [releasing.md, when to move them](releasing.md#when-to-move-them).
 
@@ -722,7 +722,7 @@ Installing updates on the site's hosts is the customer's ([planned-downtime.md](
 
 Whether the site's hosts run the latest release is the customer's to check.
 
-**Evidence:** [`image-rescan.yml`](../.github/workflows/image-rescan.yml), [`dependabot.yml`](../.github/dependabot.yml).
+**Evidence:** [`image-rescan.yml`](../../.github/workflows/image-rescan.yml), [`dependabot.yml`](../../.github/dependabot.yml).
 
 ### SI-7 Software, Firmware, and Information Integrity
 
@@ -734,12 +734,12 @@ Whether the site's hosts run the latest release is the customer's to check.
 **How wd2l meets it:**
 * **Before installation:** `verify-release` checks every release file and image against the signed `SHA256SUMS` and the image signatures.
 * **At pull time:** Podman's signature policy refuses an image without our signature.
-* **On the hosts:** the audit trail's hash chain detects changes to the audit records ([audit-and-health.md](audit-and-health.md#8-protecting-the-audit-trail)).
+* **On the hosts:** the audit trail's hash chain detects changes to the audit records ([audit-and-health.md](../design/audit-and-health.md#8-protecting-the-audit-trail)).
 * **On failure:** a failed check stops the install.
 
 What else to do when a check fails is the customer's to define.
 
-**Evidence:** [releasing.md](releasing.md#bringing-a-release-into-an-enclave); [containers.md](deployment/containers.md#signature-policy-registry-pulls).
+**Evidence:** [releasing.md](releasing.md#bringing-a-release-into-an-enclave); [containers.md](../deployment/containers.md#signature-policy-registry-pulls).
 
 ### SI-7(1) Integrity Checks
 
@@ -765,7 +765,7 @@ What else to do when a check fails is the customer's to define.
 * signatures on `SHA256SUMS`, on each image digest and on each attestation;
 * SHA-256 per event and a hash chain over the audit records, in the product.
 
-**Evidence:** [ADR-0006](decisions/0006-release-artifacts-and-signing.md), [audit-and-health.md](audit-and-health.md#8-protecting-the-audit-trail).
+**Evidence:** [ADR-0006](../decisions/0006-release-artifacts-and-signing.md), [audit-and-health.md](../design/audit-and-health.md#8-protecting-the-audit-trail).
 
 **Gap:** [G12](supply-chain-security.md#gaps-and-how-to-close-them): no timestamp on key signatures.
 
@@ -860,7 +860,7 @@ What else to do when a check fails is the customer's to define.
 * **The base's own provenance:** Red Hat's, checked and recorded in `base-image-record.json`, and mirrored with the base.
 * **Monitoring:** the base's provenance is checked again whenever the base moves.
 
-**Evidence:** [ADR-0006](decisions/0006-release-artifacts-and-signing.md), [ADR-0007](decisions/0007-slsa-build-l3.md), [`provenance.py`](../packaging/release/provenance.py), [`base_record.py`](../packaging/container/base_record.py).
+**Evidence:** [ADR-0006](../decisions/0006-release-artifacts-and-signing.md), [ADR-0007](../decisions/0007-slsa-build-l3.md), [`provenance.py`](../../packaging/release/provenance.py), [`base_record.py`](../../packaging/container/base_record.py).
 
 ### SR-4(1) Identity
 
@@ -889,7 +889,7 @@ What else to do when a check fails is the customer's to define.
 
 The same identifiers appear in the manifest, the SBOMs, the provenance and the release notes, and the monthly rescan looks each released image up by the digest its manifest records.
 
-**Evidence:** [ADR-0008](decisions/0008-release-manifest.md), [ADR-0009](decisions/0009-sbom-content.md).
+**Evidence:** [ADR-0008](../decisions/0008-release-manifest.md), [ADR-0009](../decisions/0009-sbom-content.md).
 
 ### SR-4(3) Validate as Genuine and Not Altered
 
@@ -906,7 +906,7 @@ The same identifiers appear in the manifest, the SBOMs, the provenance and the r
 
 Running these checks is the site's step.
 
-**Evidence:** [releasing.md](releasing.md#bringing-a-release-into-an-enclave); [`verify_release.py`](../packaging/release/verify_release.py).
+**Evidence:** [releasing.md](releasing.md#bringing-a-release-into-an-enclave); [`verify_release.py`](../../packaging/release/verify_release.py).
 
 ### SR-4(4) Supply Chain Integrity — Pedigree
 
@@ -918,7 +918,7 @@ Running these checks is the site's step.
 * **Composition:** checked by the SBOM checks: every component has a supplier and a hash, wd2l's files are checked against the wheel and each RPM's files against its header, and `sbom_diff` shows the image is its base plus wd2l and nothing else.
 * **Provenance of the base:** checked against Red Hat's signature and provenance before use.
 
-**Evidence:** [ADR-0009](decisions/0009-sbom-content.md), [`sbom_diff.py`](../packaging/container/sbom_diff.py), [`base_record.py`](../packaging/container/base_record.py).
+**Evidence:** [ADR-0009](../decisions/0009-sbom-content.md), [`sbom_diff.py`](../../packaging/container/sbom_diff.py), [`base_record.py`](../../packaging/container/base_record.py).
 
 ### SR-5 Acquisition Strategies, Tools, and Methods
 
@@ -927,10 +927,10 @@ Running these checks is the site's step.
 > Employ the following acquisition strategies, contract tools, and procurement methods to protect against, identify, and mitigate supply chain risks: [Assignment: organization-defined acquisition strategies, contract tools, and procurement methods].
 
 **How wd2l meets it:** The choices this repository made are recorded with their reasons:
-* a supplier that signs and attests its base images ([ADR-0004](decisions/0004-container-base-image.md));
+* a supplier that signs and attests its base images ([ADR-0004](../decisions/0004-container-base-image.md));
 * pinning everything;
 * preferring the standard library to third-party packages;
-* scanners chosen for coverage ([ADR-0011](decisions/0011-vulnerability-scanners.md)).
+* scanners chosen for coverage ([ADR-0011](../decisions/0011-vulnerability-scanners.md)).
 
 Contract tools and procurement methods are the customer's.
 
@@ -947,7 +947,7 @@ Contract tools and procurement methods are the customer's.
 
 [releasing.md, how to judge a new digest](releasing.md#how-to-judge-a-new-digest) says what to read before merging.
 
-**Evidence:** [`dependabot.yml`](../.github/dependabot.yml); [`compare-bases.yml`](../.github/workflows/compare-bases.yml) for choosing a base.
+**Evidence:** [`dependabot.yml`](../../.github/dependabot.yml); [`compare-bases.yml`](../../.github/workflows/compare-bases.yml) for choosing a base.
 
 ### SR-6 Supplier Assessments and Reviews
 
@@ -956,8 +956,8 @@ Contract tools and procurement methods are the customer's.
 > Assess and review the supply chain-related risks associated with suppliers or contractors and the system, system component, or system service they provide [Assignment: organization-defined frequency].
 
 **How wd2l meets it:**
-* **Red Hat (the base image):** checked on every build against its signature, provenance and SBOM, and assessed when chosen ([ADR-0004](decisions/0004-container-base-image.md)).
-* **GitHub (build platform) and Sigstore:** chosen as documented L3 builders ([ADR-0007](decisions/0007-slsa-build-l3.md)), with no further assessment.
+* **Red Hat (the base image):** checked on every build against its signature, provenance and SBOM, and assessed when chosen ([ADR-0004](../decisions/0004-container-base-image.md)).
+* **GitHub (build platform) and Sigstore:** chosen as documented L3 builders ([ADR-0007](../decisions/0007-slsa-build-l3.md)), with no further assessment.
 
 How often suppliers are reviewed is the customer's to set.
 
@@ -969,7 +969,7 @@ How often suppliers are reviewed is the customer's to set.
 
 **How wd2l meets it:** Selected: organizational testing and analysis. Each build tests the base image's signature, provenance and SBOM, scans it, and checks its RPM database is unchanged in the image. The UBI 9 comparison image measures the alternative on each release.
 
-**Evidence:** [`base_record.py`](../packaging/container/base_record.py), [`check_image.py`](../packaging/container/check_image.py), [ADR-0004's amendment](decisions/0004-container-base-image.md#amendment-2026-10-18-a-comparison-image-on-ubi-9-192).
+**Evidence:** [`base_record.py`](../../packaging/container/base_record.py), [`check_image.py`](../../packaging/container/check_image.py), [ADR-0004's amendment](../decisions/0004-container-base-image.md#amendment-2026-10-18-a-comparison-image-on-ubi-9-192).
 
 ### SR-8 Notification Agreements
 
@@ -994,7 +994,7 @@ How often suppliers are reviewed is the customer's to set.
 * immutable releases;
 * a check before install, offline.
 
-Physical tamper protection of the hosts, the tap and the fiber is the customer's ([accreditation-notes.md](accreditation-notes.md)).
+Physical tamper protection of the hosts, the tap and the fiber is the customer's ([accreditation-notes.md](../design/accreditation-notes.md)).
 
 **Evidence:** [supply-chain-security.md](supply-chain-security.md#the-supply-chain-end-to-end).
 
@@ -1062,7 +1062,7 @@ The policy and where to report a counterfeit (part b) are the customer's.
 > Dispose of [Assignment: organization-defined data, documentation, tools, or system components] using the following techniques and methods: [Assignment: organization-defined techniques and methods].
 
 **How wd2l meets it:**
-* **Retired keys:** on rotation, the public half moves to `keys/retired/` so old releases still verify (the first rotation creates the directory), and the private key is removed from the secrets ([ADR-0006, key management](decisions/0006-release-artifacts-and-signing.md#key-management)).
+* **Retired keys:** on rotation, the public half moves to `keys/retired/` so old releases still verify (the first rotation creates the directory), and the private key is removed from the secrets ([ADR-0006, key management](../decisions/0006-release-artifacts-and-signing.md#key-management)).
 * **Retired images:** left untagged in the registry, and deleted only on purpose ([releasing.md](releasing.md#when-a-release-run-fails)).
 
 Disposal of the site's hosts, media and data is the customer's.

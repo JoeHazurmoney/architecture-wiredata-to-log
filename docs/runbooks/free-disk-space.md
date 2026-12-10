@@ -163,7 +163,7 @@ ls -lt /var/lib/wd2l/pcap | head -3
 | Disk still full after step 2 | The archive is larger than the disk can hold for 7 days | Step 3, or ask for a bigger disk. At 1,000 events/s you need about 600 GB |
 | The timer is not listed | It was never enabled | `sudo systemctl enable --now wd2l-pcap-prune.timer` |
 | The prune service fails | A drop-in is wrong, or the directory is not writable | `systemctl status wd2l-pcap-prune.service` and `journalctl -u wd2l-pcap-prune.service`. Call level 2 |
-| Rule 11 stays on after space is free | tcpdump is stopped, stuck, or SELinux denies it | `systemctl status wd2l-capture`. Check `ls -dZ /var/lib/wd2l/pcap`. Restart the capture. See [Reading it](../state-of-health.md#reading-it) |
+| Rule 11 stays on after space is free | tcpdump is stopped, stuck, or SELinux denies it | `systemctl status wd2l-capture`. Check `ls -dZ /var/lib/wd2l/pcap`. Restart the capture. See [Reading it](../operations/state-of-health.md#reading-it) |
 | `audit_ok` stays false | Below 256 MB free, or the directory could not be opened | Free more space. If the reason is `open_failed`, the receiver must be restarted. See [Stop, start and restart the sender and receiver](stop-start-and-restart.md) |
 | Spool is the large one | The SIEM was unreachable | [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md) |
 | `state_save_failed` stays true | The disk is full, or `/var/lib/wd2l` is read-only | Free space. If it is read-only, call level 2 |
@@ -188,5 +188,5 @@ Send them:
 ## Related
 
 - Design: [Receiver](../design/05-receiver.md) and [Audit and health](../design/07-audit-and-health.md).
-- Detail: [Operations](../operations.md#routine) (disk), [Audit and health, storage](../audit-and-health.md#12-storage), [Receiver guide, capture archive](../deployment/receiver.md#3-capture-archive), [Retention server](../deployment/retention-server.md).
+- Detail: [Operations](../operations/operations.md#routine) (disk), [Audit and health, storage](../design/audit-and-health.md#12-storage), [Receiver guide, capture archive](../deployment/receiver.md#3-capture-archive), [Retention server](../deployment/retention-server.md).
 - Neighbours: [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md), [Replay a time window](replay-a-time-window.md), [Back up and rebuild a host](back-up-and-rebuild-a-host.md), [Daily health check](daily-health-check.md).

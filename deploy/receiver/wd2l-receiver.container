@@ -7,14 +7,14 @@ Description=wd2l receiver (container): rebuild logs from the tapped stream and s
 # Wait for the clock (chrony-wait, at most about 3 minutes), so the first time stamps and the
 # first time check aren't from an unsynced clock. The capture (tcpdump) doesn't wait.
 # If chrony never synced since boot (an NTP or GPS outage), every start waits that long again,
-# then starts anyway (Wants=, not Requires=): docs/planned-downtime.md.
+# then starts anyway (Wants=, not Requires=): docs/operations/planned-downtime.md.
 After=wd2l-capture-nic.service network-online.target time-sync.target
 Requires=wd2l-capture-nic.service
 Wants=network-online.target time-sync.target chrony-wait.service
 
 [Container]
 ContainerName=wd2l-receiver
-# The release's image, verified and loaded beforehand (docs/releasing.md). For strict change
+# The release's image, verified and loaded beforehand (docs/supply-chain/releasing.md). For strict change
 # control, name it by the digest in the release notes: ghcr.io/joehazurmoney/wd2l@sha256:...
 Image=ghcr.io/joehazurmoney/wd2l:1.4.1rc2
 Pull=never

@@ -16,7 +16,7 @@ Both turn on one choice. Either the receiver hands events to the SIEM over the n
 writes them to files for something else to pick up. Only files need rotating, and only a file
 needs a forwarder.
 
-How the receiver works today ([architecture.md](../architecture.md)):
+How the receiver works today ([architecture.md](../design/architecture.md)):
 
 * **Sending.** It sends events to the SIEM's HTTP event collector, in the format Splunk calls HEC
   (`wd2l/outputs.py`, `HecOutput`). A background thread posts them over HTTPS to
@@ -38,7 +38,7 @@ Constraints:
 
 * Detect and report: every event is either delivered or reported lost, never silently missing.
 * The receiver uses only the Python standard library. The
-  [accreditation notes](../accreditation-notes.md) count that as a security property.
+  [accreditation notes](../design/accreditation-notes.md) count that as a security property.
 * NIST SP 800-53 Rev 5, Moderate: every new Enclave 2 component has to be hardened, patched and
   monitored.
 * Under 1,000 events/s, and one consumer: the SIEM.
@@ -152,7 +152,7 @@ pipeline → SIEM leg needs its own check.
 |---|---|
 | `/var/lib/wd2l/pcap/` | Hourly files, deleted after 7 days by `wd2l-pcap-prune.timer` |
 | `/var/lib/wd2l/spool/` | Only fills while the SIEM is unreachable. Files are deleted once sent; 10 GiB cap |
-| `/var/lib/wd2l/spool/rejected/` | Manual: an operator reviews the files and moves them back ([operations.md](../operations.md)) |
+| `/var/lib/wd2l/spool/rejected/` | Manual: an operator reviews the files and moves them back ([operations.md](../operations/operations.md)) |
 | `/var/lib/wd2l/state.json` | One small file, rewritten in place |
 | The receiver's own log messages | The system journal, rotated by journald's settings |
 

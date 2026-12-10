@@ -30,7 +30,7 @@ jobs:
           if packaging/ci/pin-images.sh --check packaging/container/Containerfile packaging/container/Containerfile.ubi9 packaging/ci/tools.Containerfile 2> pins.txt; then
             cat pins.txt; exit 0
           fi
-          { echo 'The registry no longer serves these pins. Re-pin each (docs/releasing.md, "Keeping the pins current"):'
+          { echo 'The registry no longer serves these pins. Re-pin each (docs/supply-chain/releasing.md, "Keeping the pins current"):'
             echo; echo '```'; grep '^pin-images:' pins.txt; echo '```'; } > body.md
           title="Pinned image digests no longer resolve"
           n=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')

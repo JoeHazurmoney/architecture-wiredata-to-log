@@ -4,7 +4,7 @@
 * nothing shared between runs on the release path, and only GitHub-hosted runners;
 * attestation runs only for a v* tag, and only in this repository;
 * every job has a time limit, and a newer commit cancels only a PR's or a dry run's older run,
-  never a run on main or a tag's (docs/releasing.md, "When CI runs");
+  never a run on main or a tag's (docs/supply-chain/releasing.md, "When CI runs");
 * the wheel and the sdist are built one way, with hash-pinned tools, and a rebuild that
   differs fails the run."""
 
@@ -158,7 +158,7 @@ def test_assets_are_made_once_without_secrets_or_a_token():
 
 def test_no_workflow_hands_its_secrets_on():
     # The signing key lives only in the `release` environment, which publish.yml's job names
-    # itself (docs/releasing.md, one-time setup). Inheriting would also pass any repository
+    # itself (docs/supply-chain/releasing.md, one-time setup). Inheriting would also pass any repository
     # secret to the called workflow's jobs that run outside that environment.
     for path in glob.glob(os.path.join(WORKFLOWS, "*.yml")):
         with open(path, encoding="utf-8") as f:

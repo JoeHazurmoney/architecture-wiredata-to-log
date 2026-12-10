@@ -3,7 +3,7 @@ Description=wd2l receiver: rebuild logs from the tapped stream and send them to 
 # Wait for the clock (chrony-wait, at most about 3 minutes), so the first time stamps and the
 # first time check aren't from an unsynced clock. The capture (tcpdump) doesn't wait.
 # If chrony never synced since boot (an NTP or GPS outage), every start waits that long again,
-# then starts anyway (Wants=, not Requires=): docs/planned-downtime.md.
+# then starts anyway (Wants=, not Requires=): docs/operations/planned-downtime.md.
 After=wd2l-capture-nic.service network-online.target time-sync.target
 Requires=wd2l-capture-nic.service
 Wants=network-online.target time-sync.target chrony-wait.service
@@ -27,7 +27,7 @@ CapabilityBoundingSet=CAP_NET_RAW
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/var/lib/wd2l /var/log/wd2l
-# Audit records (docs/audit-and-health.md section 8). The install step creates
+# Audit records (docs/design/audit-and-health.md section 8). The install step creates
 # /var/log/wd2l (owner wd2l, group wd2l-audit, mode 2750); wd2l-audit-seal.timer makes the files
 # append-only and keeps them a year.
 UMask=0027

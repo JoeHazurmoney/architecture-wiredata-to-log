@@ -92,7 +92,7 @@ A reading has a stratum, an offset in milliseconds, a `synced` flag and a `sourc
 
 `--max-stratum` accepts 1 to 15. The default 3 suits a site with its own GPS time. A host on a public NTP pool may need 4 or 5. The sender has its own `--max-stratum`, but it only affects the sender's own `time_quality` audit records. The dashboard's alarm uses the receiver's value for both sides, so set it there too.
 
-The thresholds are defaults the security and system owners confirm (open item 3 in the [accreditation notes](../accreditation-notes.md#open-items-for-the-security-and-system-owners)). Until then, the code defaults stand.
+The thresholds are defaults the security and system owners confirm (open item 3 in the [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners)). Until then, the code defaults stand.
 
 ## Skew: comparing the two clocks
 
@@ -140,8 +140,8 @@ Not tested: a real GPS receiver and stratum-2 switch, and a real chrony going ba
 
 ## Where the detail lives
 
-- [audit-and-health.md, section 9](../audit-and-health.md#9-time): the thresholds and the skew rule.
-- [operations.md](../operations.md#measuring-delays): the delay search.
-- [Runbook: fix a time sync fault](../runbooks/fix-a-time-sync-fault.md) and [planned-downtime.md](../planned-downtime.md) (waiting for the clock).
+- [audit-and-health.md, section 9](audit-and-health.md#9-time): the thresholds and the skew rule.
+- [operations.md](../operations/operations.md#measuring-delays): the delay search.
+- [Runbook: fix a time sync fault](../runbooks/fix-a-time-sync-fault.md) and [planned-downtime.md](../operations/planned-downtime.md) (waiting for the clock).
 - Code: `wd2l/hostinfo.py` (`TimeQuality`, `time_alarm`, the chrony parsers), `wd2l/fault.py` (`time_status`), `wd2l/receiver.py` (the offset window), `wd2l/sender.py` (`wd2l_tx_time`, the heartbeat time keys).
 - Neighbouring pages: [07. Audit and health](07-audit-and-health.md), [08. SIEM delivery](08-siem-delivery.md), [12. Failure modes and recovery](12-failure-modes-and-recovery.md).

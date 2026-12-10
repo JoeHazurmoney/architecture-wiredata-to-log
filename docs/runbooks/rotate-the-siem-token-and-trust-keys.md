@@ -178,7 +178,7 @@ Send them:
 ## Related
 
 * [Receiver guide: SIEM](../deployment/receiver.md#5-siem) and [log server guide: log aggregator](../deployment/log-server.md#5-log-aggregator): the token rules and the aggregator header.
-* [Containers: signature policy](../deployment/containers.md#signature-policy-registry-pulls) and [Releasing wd2l: bringing a release into an enclave](../releasing.md#bringing-a-release-into-an-enclave).
+* [Containers: signature policy](../deployment/containers.md#signature-policy-registry-pulls) and [Releasing wd2l: bringing a release into an enclave](../supply-chain/releasing.md#bringing-a-release-into-an-enclave).
 * [ADR-0006: key management](../decisions/0006-release-artifacts-and-signing.md#key-management): generation, rotation and compromise of the signing key.
 * [Design: security and hardening](../design/11-security-and-hardening.md) and [SIEM delivery](../design/08-siem-delivery.md).
 * [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md), [Stop, start and restart](stop-start-and-restart.md) and [Upgrade the sender and receiver](upgrade-the-sender-and-receiver.md).

@@ -8,8 +8,8 @@ jobs:
    reports a loss, the aggregator reads that time window back from this server and sends it
    through `wd2l-sender` again.
 2. **1-year home for wd2l's Enclave 1 audit files** (see [section 6](#6-wd2l-audit-files) and
-   [audit-and-health.md](../audit-and-health.md)). Confirm this home with the
-   security owner ([open item 5](../accreditation-notes.md#open-items-for-the-security-and-system-owners)).
+   [audit-and-health.md](../design/audit-and-health.md)). Confirm this home with the
+   security owner ([open item 5](../design/accreditation-notes.md#open-items-for-the-security-and-system-owners)).
 
 It isn't on the transfer path. If it's down, logs still reach Enclave 2; only the Enclave 1 copy
 falls behind.
@@ -71,7 +71,7 @@ storage (protection of audit information):
 
 ## 5. Replay a time window
 
-The full procedure is in [operations.md](../operations.md#re-sending-from-enclave-1). In short:
+The full procedure is in [operations.md](../operations/operations.md#re-sending-from-enclave-1). In short:
 
 1. Take the time window from the Enclave 2 gap record (and the host, if only one host is
    affected).
@@ -88,7 +88,7 @@ gets the same records in-band from the sender. Keep every line unchanged, so the
 verifies on the copy. wd2l starts a new file when one gets large and never renames them, so a file
 input that picks up new files by name pattern is enough.
 
-Keeping them here for 1 year is still to be confirmed by the security owner ([open item 5](../accreditation-notes.md#open-items-for-the-security-and-system-owners)
+Keeping them here for 1 year is still to be confirmed by the security owner ([open item 5](../design/accreditation-notes.md#open-items-for-the-security-and-system-owners)
 in the accreditation notes). Until then the official copy is the one on the log server.
 
 To check a copy:
@@ -99,7 +99,7 @@ wd2l-audit-report verify --dir <copy>
 
 It prints a JSON result: `result` is `ok`, or `failed` with what is wrong with the chain. It
 exits 1 on a problem, and 2 if it can't read the copy. See
-[operations.md](../operations.md#audit-records).
+[operations.md](../operations/operations.md#audit-records).
 
 ## 7. Checks
 

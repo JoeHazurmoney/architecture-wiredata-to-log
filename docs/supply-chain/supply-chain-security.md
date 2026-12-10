@@ -26,7 +26,7 @@ usually means Build Level 3: SLSA has no version 3.
 
 ## How a release is built, in brief
 
-A `v*` tag on a commit already on `main` starts [`release.yml`](../.github/workflows/release.yml).
+A `v*` tag on a commit already on `main` starts [`release.yml`](../../.github/workflows/release.yml).
 It builds, tests and checks everything again from the tag, waits for the owner's approval before
 anything is signed, and ends at a **draft** release that a person publishes. The diagram and what
 each job proves are in [releasing.md](releasing.md#how-a-release-is-built). Two kinds of
@@ -34,13 +34,13 @@ provenance come out of it:
 
 | Provenance | Made by | Signed with | SLSA level | What it's for |
 |---|---|---|---|---|
-| GitHub's build provenance (`actions/attest`) | [`attest.yml`](../.github/workflows/attest.yml), a reusable workflow; the only job that gets an OIDC token | A short-lived Sigstore certificate naming `attest.yml` at the tag | **Build L3** | Who built each file and image, from which tag, on which runner. Checked with `gh attestation verify`, online or offline |
-| wd2l's own provenance ([`provenance.py`](../packaging/release/provenance.py)) | `publish.yml`, in the build | The release key (`cosign.pub`) | Self-asserted, about L2 | The wheel's digest and the exact Red Hat base images, with their mirrored copies. Checks offline with nothing but `cosign.pub` |
+| GitHub's build provenance (`actions/attest`) | [`attest.yml`](../../.github/workflows/attest.yml), a reusable workflow; the only job that gets an OIDC token | A short-lived Sigstore certificate naming `attest.yml` at the tag | **Build L3** | Who built each file and image, from which tag, on which runner. Checked with `gh attestation verify`, online or offline |
+| wd2l's own provenance ([`provenance.py`](../../packaging/release/provenance.py)) | `publish.yml`, in the build | The release key (`cosign.pub`) | Self-asserted, about L2 | The wheel's digest and the exact Red Hat base images, with their mirrored copies. Checks offline with nothing but `cosign.pub` |
 
 The L3 claim rests on the first. The second adds what GitHub's provenance doesn't record: the
 base images. It also keeps working in an enclave that can't use Sigstore's trust root.
-[ADR-0006](decisions/0006-release-artifacts-and-signing.md) and
-[ADR-0007](decisions/0007-slsa-build-l3.md) give the reasons.
+[ADR-0006](../decisions/0006-release-artifacts-and-signing.md) and
+[ADR-0007](../decisions/0007-slsa-build-l3.md) give the reasons.
 
 ## SLSA Build L3, requirement by requirement
 
@@ -60,7 +60,7 @@ requirement, then gives how wd2l meets it, the evidence, and how to check it.
   * every job on the release path runs on a GitHub-hosted label, `ubuntu-24.04` or the arm
     runner (`test_release_path_runs_on_github_hosted_runners`), and none on a moving `-latest`
     label (`test_no_job_runs_on_a_moving_runner_label`);
-  * [ADR-0007](decisions/0007-slsa-build-l3.md), options considered: GitHub's reusable-workflow
+  * [ADR-0007](../decisions/0007-slsa-build-l3.md), options considered: GitHub's reusable-workflow
     attestations against `slsa-github-generator`.
 * **Check:** `gh attestation verify … --deny-self-hosted-runners` refuses provenance from a
   self-hosted runner ([below](#verification-what-a-consumer-pins)).
@@ -74,7 +74,7 @@ requirement, then gives how wd2l meets it, the evidence, and how to check it.
   * a `v*` tag on a commit that is already on `main` (`release.yml`'s `version` job refuses
     any other);
   * the same jobs run in the same order every time;
-  * one wheel, built once by [`build-dist.sh`](../packaging/build-dist.sh), goes into every
+  * one wheel, built once by [`build-dist.sh`](../../packaging/build-dist.sh), goes into every
     package;
   * a second build must match the first, byte for byte, or the run fails.
 * **Evidence:**
@@ -132,7 +132,7 @@ requirement, then gives how wd2l meets it, the evidence, and how to check it.
   * **The subjects:** the digests come from `SHA256SUMS`, which the `assets` job made. SLSA allows
     the subject to come from the tenant ("forge output digest", [threats](https://slsa.dev/spec/v1.2/threats)).
     A build that lies about a digest only claims to have built something it didn't.
-* **Evidence:** `attest.yml`, [ADR-0007](decisions/0007-slsa-build-l3.md), proving run
+* **Evidence:** `attest.yml`, [ADR-0007](../decisions/0007-slsa-build-l3.md), proving run
   [38072299782](https://github.com/JoeHazurmoney/architecture-wiredata-to-log/actions/runs/38072299782)
   (0.3.0rc3). On that run, a branch ref and another repository were both refused.
 
@@ -207,7 +207,7 @@ digest or hash, and the release manifest lists them.
 | Practice | wd2l |
 |---|---|
 | Access controls | Rulesets on `main` and `v*` tags; the `release` environment with a required reviewer; read-only default token; a fork's PR runs only after approval ([releasing.md, one-time setup](releasing.md#one-time-setup)) |
-| Cryptographic secrets | One key, in the `release` environment only; rotation and compromise steps in [ADR-0006](decisions/0006-release-artifacts-and-signing.md#key-management). See gaps G4 and G12 |
+| Cryptographic secrets | One key, in the `release` environment only; rotation and compromise steps in [ADR-0006](../decisions/0006-release-artifacts-and-signing.md#key-management). See gaps G4 and G12 |
 | Frequent updates | Dependabot each week for base images, tool images, actions and pip pins; pin-check each week |
 | Fixing known vulnerabilities | Two scanners on every PR and release, a human review gate, a monthly rescan of shipped images, and 7 days (Critical) and 30 days (High) to a patch release ([releasing.md](releasing.md#when-to-move-them)) |
 
@@ -273,13 +273,13 @@ flowchart LR
 
 | Stage | What protects it | Where |
 |---|---|---|
-| **Upstream inputs** | Base images are Red Hat Hardened Images, pinned by digest. Red Hat's signature, SLSA provenance and per-platform SBOM are checked for the pinned digest before use, and recorded in `base-image-record.json`. Actions are pinned by commit SHA (enforced by the repository setting). CI tools run from images pinned by digest. Python build and test tools are installed `--require-hashes`. wd2l itself has no third-party runtime packages: standard library only | [ADR-0004](decisions/0004-container-base-image.md), [`base_record.py`](../packaging/container/base_record.py), [`tools.Containerfile`](../packaging/ci/tools.Containerfile), [`check_containerfile.py`](../packaging/container/check_containerfile.py) |
+| **Upstream inputs** | Base images are Red Hat Hardened Images, pinned by digest. Red Hat's signature, SLSA provenance and per-platform SBOM are checked for the pinned digest before use, and recorded in `base-image-record.json`. Actions are pinned by commit SHA (enforced by the repository setting). CI tools run from images pinned by digest. Python build and test tools are installed `--require-hashes`. wd2l itself has no third-party runtime packages: standard library only | [ADR-0004](../decisions/0004-container-base-image.md), [`base_record.py`](../../packaging/container/base_record.py), [`tools.Containerfile`](../../packaging/ci/tools.Containerfile), [`check_containerfile.py`](../../packaging/container/check_containerfile.py) |
 | **Source** | `main` takes only squash PRs with `ci-ok` and `pr-title` green, and has no bypass. Each change closes an issue. Secret scanning with push protection. A fork's PR waits for approval and never gets secrets | [releasing.md, conventions](releasing.md#conventions) |
 | **Build** | Ephemeral GitHub-hosted runners; no caches; one wheel in every package; a reproducibility check that fails the run | [Isolated](#8-isolated-build-platform-l3) above |
-| **Check** | Hardening: non-root, no shell, no package manager, no setuid, FIPS policy, nothing beside the wheel's files. Grype and Trivy, with coverage reported; a security-review gate; SBOMs that fail on a gap, and `sbom_diff`, which shows the image is its base plus wd2l and nothing else; the whole suite under FIPS; the namespace lab | [releasing.md](releasing.md#how-a-release-is-built), ADRs [0009](decisions/0009-sbom-content.md), [0010](decisions/0010-sbom-generator.md), [0011](decisions/0011-vulnerability-scanners.md) |
-| **Sign and attest** | The release key signs `SHA256SUMS` and each image (both formats), and attests wd2l's provenance, the SBOM, the scan and the base record onto the image. `attest.yml` makes the L3 provenance and the keyless signatures. `publish` refuses to sign an image an earlier run signed | [ADR-0006](decisions/0006-release-artifacts-and-signing.md), [ADR-0007](decisions/0007-slsa-build-l3.md), `test_publish_refuses_to_sign_an_image_an_earlier_run_signed` |
-| **Release** | The owner approves twice, before `publish` and before `release`. The release manifest (JSON, schema-checked) lists the commit, every PR and issue, every file's SHA-256, the image and base digests, the pinned tools and the approvals, and is itself in `SHA256SUMS`. A person publishes the draft. Releases are immutable, and GitHub attests each published release | [ADR-0008](decisions/0008-release-manifest.md), [releasing.md, cutting a release](releasing.md#cutting-a-release) |
-| **Delivery into an enclave** | `cosign.pub` comes from a trusted channel. `verify-release` checks the signature, every checksum, the manifest, the source bundle's commit and the image tar, offline. Podman's signature policy requires our key for registry pulls. A full-history `git bundle` makes the source retrievable without the forge | [releasing.md, bringing a release into an enclave](releasing.md#bringing-a-release-into-an-enclave), [containers.md](deployment/containers.md#signature-policy-registry-pulls) |
+| **Check** | Hardening: non-root, no shell, no package manager, no setuid, FIPS policy, nothing beside the wheel's files. Grype and Trivy, with coverage reported; a security-review gate; SBOMs that fail on a gap, and `sbom_diff`, which shows the image is its base plus wd2l and nothing else; the whole suite under FIPS; the namespace lab | [releasing.md](releasing.md#how-a-release-is-built), ADRs [0009](../decisions/0009-sbom-content.md), [0010](../decisions/0010-sbom-generator.md), [0011](../decisions/0011-vulnerability-scanners.md) |
+| **Sign and attest** | The release key signs `SHA256SUMS` and each image (both formats), and attests wd2l's provenance, the SBOM, the scan and the base record onto the image. `attest.yml` makes the L3 provenance and the keyless signatures. `publish` refuses to sign an image an earlier run signed | [ADR-0006](../decisions/0006-release-artifacts-and-signing.md), [ADR-0007](../decisions/0007-slsa-build-l3.md), `test_publish_refuses_to_sign_an_image_an_earlier_run_signed` |
+| **Release** | The owner approves twice, before `publish` and before `release`. The release manifest (JSON, schema-checked) lists the commit, every PR and issue, every file's SHA-256, the image and base digests, the pinned tools and the approvals, and is itself in `SHA256SUMS`. A person publishes the draft. Releases are immutable, and GitHub attests each published release | [ADR-0008](../decisions/0008-release-manifest.md), [releasing.md, cutting a release](releasing.md#cutting-a-release) |
+| **Delivery into an enclave** | `cosign.pub` comes from a trusted channel. `verify-release` checks the signature, every checksum, the manifest, the source bundle's commit and the image tar, offline. Podman's signature policy requires our key for registry pulls. A full-history `git bundle` makes the source retrievable without the forge | [releasing.md, bringing a release into an enclave](releasing.md#bringing-a-release-into-an-enclave), [containers.md](../deployment/containers.md#signature-policy-registry-pulls) |
 | **Operate** | `image-rescan` each month rescans the latest two final releases with fresh data and opens issues. `pin-check` each week checks every pin still resolves. Dependabot each week. Vulnerability exceptions expire within 90 days | [releasing.md, keeping the pins current](releasing.md#keeping-the-pins-current) |
 
 ## Threats and where they're addressed
@@ -320,8 +320,8 @@ the one that bears on its strength. The 800-53 control IDs are in
 | G5 | **`attest.yml` runs repository scripts while it holds the OIDC token** (`packaging/ci/tool cosign`) | Code beyond the reusable workflow itself is inside the trust boundary of the L3 provenance. It still changes only through `main`'s rules | SLSA Build L3 (unforgeable); SA-10, SI-7 | Use only pinned actions in `attest.yml` (e.g. a pinned cosign installer action), or move attestation into a separate repository with stricter rules | Medium |
 | G6 | **No static analysis of wd2l's own Python.** Code scanning receives the image scanners' results, but no CodeQL or other analysis of the source | Common flaws in the code aren't checked by a tool. Fuzz tests, `WD2L_NO_SKIPS` and the lab cover behavior, not code patterns | SA-11(1), SA-15(7) | Add CodeQL analysis for Python, and a linter with security rules (e.g. ruff with its Bandit rules), required by `ci-ok` | Low |
 | G7 | **No source attestations, and commit signatures aren't required** | Without Source VSAs or source provenance, no Source level can be claimed, and nothing proves the controls stayed on | Source L1–L3; SA-10(5), CM-3 | Require signed commits in the `main` ruleset; issue source provenance and VSAs with the SLSA project's source tooling (e.g. `slsa-framework/source-tool`, still a proof of concept) | Medium |
-| G8 | **On the Hardened image, Trivy can't see the OS packages.** Only Grype's data covers them | One scanner's database is a single point of failure for OS findings | RA-5(3) | Documented in [ADR-0011](decisions/0011-vulnerability-scanners.md). `pin-check` watches for Red Hat's Trivy database each week. Add Red Hat's VEX or CSAF data when it can be reached | Waits on Red Hat |
-| G9 | **The RPMs aren't GPG-signed.** The signed `SHA256SUMS` covers them, but `dnf` can't check them itself, and a STIG host needs `--nogpgcheck` | The check depends on an operator running `verify-release` first | CM-14, SI-7(15) | Sign the RPMs with an RPM signing key ([ADR-0006](decisions/0006-release-artifacts-and-signing.md), option C), and publish the public key with `cosign.pub` | Medium: a second key to manage |
+| G8 | **On the Hardened image, Trivy can't see the OS packages.** Only Grype's data covers them | One scanner's database is a single point of failure for OS findings | RA-5(3) | Documented in [ADR-0011](../decisions/0011-vulnerability-scanners.md). `pin-check` watches for Red Hat's Trivy database each week. Add Red Hat's VEX or CSAF data when it can be reached | Waits on Red Hat |
+| G9 | **The RPMs aren't GPG-signed.** The signed `SHA256SUMS` covers them, but `dnf` can't check them itself, and a STIG host needs `--nogpgcheck` | The check depends on an operator running `verify-release` first | CM-14, SI-7(15) | Sign the RPMs with an RPM signing key ([ADR-0006](../decisions/0006-release-artifacts-and-signing.md), option C), and publish the public key with `cosign.pub` | Medium: a second key to manage |
 | G10 | **No security policy or private vulnerability reporting, and no VEX** | Outsiders have no published way to report a flaw. Findings judged not affected aren't published in a machine-readable form | RA-5(11), SR-8 | Add `SECURITY.md`; turn on private vulnerability reporting; publish an OpenVEX document with each release for the exceptions in `vuln-exceptions.json` | Low |
 | G11 | **Any action may run** (`allowed_actions: all`), though each must be pinned by SHA | A pinned but malicious action could still be added through a PR | CM-7(5), SR-3 | Allow only GitHub's own actions and a named list | Low |
 | G12 | **The keyless path trusts Sigstore's public instance and GitHub's OIDC issuer.** Offline checks need a trust root carried in with each release, by hand | A stale or substituted trust root weakens the offline check. The key-signed path has no timestamp, so after a key compromise, old and new signatures look the same | SC-12, SI-7(6) | Document how a trust root is fetched and checked; add an RFC 3161 timestamp to key signatures (`signing-config.json` can name a timestamp authority) | Low to medium |

@@ -37,7 +37,7 @@ flowchart TD
 
 ## How to read the tables
 
-- **What the operator sees** names the record (`type=...`), the dashboard rule number, and the alert. The rules are the eleven in [audit-and-health.md](../audit-and-health.md#10-where-is-the-fault-the-rules), and the panels are in [state-of-health.md](../state-of-health.md#reading-it).
+- **What the operator sees** names the record (`type=...`), the dashboard rule number, and the alert. The rules are the eleven in [audit-and-health.md](audit-and-health.md#10-where-is-the-fault-the-rules), and the panels are in [state-of-health.md](../operations/state-of-health.md#reading-it).
 - **Data lost?** says whether events can be lost for good if nobody acts, and what is kept.
 - Timing values are defaults: a heartbeat is stale after 5 seconds (`--hb-timeout`), a stream is lost after 60 seconds (`--stream-lost-after`), and a missing event becomes a gap after 2 seconds (`--gap-window`).
 
@@ -104,7 +104,7 @@ flowchart TD
 Two cases stay open for good:
 
 - **Input a crashed sender never numbered.** Up to one TCP receive buffer (256 KB by default) can be lost with no report. The aggregator's persistent queue narrows this. The events are still on the retention server, but no gap record points to them.
-- **A permanent gap.** Events lost before the capture NIC can be re-sent only under new numbers. The old stream then never balances, and its dashboard tile stays red. The `gap` records and the re-send are the evidence. Open item 7 in the [accreditation notes](../accreditation-notes.md#open-items-for-the-security-and-system-owners) offers two ways to close it.
+- **A permanent gap.** Events lost before the capture NIC can be re-sent only under new numbers. The old stream then never balances, and its dashboard tile stays red. The `gap` records and the re-send are the evidence. Open item 7 in the [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners) offers two ways to close it.
 
 ## Limits and open points
 
@@ -137,8 +137,8 @@ Not tested in the lab: the physical link, a real SIEM outage with a full spool, 
 
 ## Where the detail lives
 
-- [audit-and-health.md](../audit-and-health.md#10-where-is-the-fault-the-rules): the rules. [operations.md](../operations.md): alerts, gap reasons, replay and re-send. [planned-downtime.md](../planned-downtime.md): the planned order.
-- [state-of-health.md](../state-of-health.md): the dashboard and the "Reading it" table.
-- [running-the-lab.md](../running-the-lab.md) and `lab/run-lab.sh`.
+- [audit-and-health.md](audit-and-health.md#10-where-is-the-fault-the-rules): the rules. [operations.md](../operations/operations.md): alerts, gap reasons, replay and re-send. [planned-downtime.md](../operations/planned-downtime.md): the planned order.
+- [state-of-health.md](../operations/state-of-health.md): the dashboard and the "Reading it" table.
+- [running-the-lab.md](../lab/running-the-lab.md) and `lab/run-lab.sh`.
 - The runbooks, listed in [docs/runbooks/README.md](../runbooks/README.md).
 - Neighbouring pages: [06. Loss detection and reconciliation](06-loss-detection-and-reconciliation.md), [07. Audit and health](07-audit-and-health.md), [11. Security and hardening](11-security-and-hardening.md), [13. Decisions](13-decisions.md).

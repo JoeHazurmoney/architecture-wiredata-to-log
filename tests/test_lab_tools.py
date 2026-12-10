@@ -62,7 +62,7 @@ def test_lab_names_its_packages_for_both_families():
         text = f.read()
     assert "dnf install iproute iproute-tc nftables tcpdump" in text
     assert "apt install iproute2 nftables tcpdump" in text
-    for doc in ("docs/running-the-lab.md", "README.md"):     # README "Try it" left out tc (#114)
+    for doc in ("docs/lab/running-the-lab.md", "README.md"):     # README "Try it" left out tc (#114)
         with open(os.path.join(REPO, doc), encoding="utf-8") as f:
             text = f.read()
         assert "iproute iproute-tc nftables tcpdump" in text, doc
@@ -87,7 +87,7 @@ def _between(text, start, end):
 def lab_faults():
     """Each place a lab fault is named, as a set (or a mapping to what it expects)."""
     lab = _read("lab", "run-lab.sh")
-    usage = _between(lab, "#   --fault NAME", "see docs/running-the-lab.md")
+    usage = _between(lab, "#   --fault NAME", "see docs/lab/running-the-lab.md")
     usage = re.sub(r"\s*#\s*", " ", usage)
     usage = set(re.findall(r"[a-z]+(?:-[a-z]+)*", usage.split("(", 1)[1].split(")", 1)[0]))
     inject = _between(lab, 'echo "== fault run: $FAULT"', "sleep 13")
@@ -95,7 +95,7 @@ def lab_faults():
     expect = _between(lab, 'echo "== checking where the receiver placed the fault"', "  esac")
     expect = dict(re.findall(r"^\s+([a-z-]+)\)\s+EXPECT=\(([^)]*)\) ;;$", expect, re.M))
     ci = set(re.findall(r"run-lab\.sh --fault ([a-z-]+)", _read(".github", "workflows", "tests.yml")))
-    doc = _between(_read("docs", "running-the-lab.md"), "## 9.", "\n## ")
+    doc = _between(_read("docs", "lab", "running-the-lab.md"), "## 9.", "\n## ")
     doc = dict(re.findall(r"^\| `([a-z][a-z-]*)` \| [^|]+ \| (.+) \|$", doc, re.M))
     return usage, inject, expect, ci, doc
 
@@ -110,7 +110,7 @@ def test_every_place_names_the_same_lab_faults():
 
 def test_each_fault_expects_what_the_docs_and_the_rules_say():
     _, _, expect, _, doc = lab_faults()
-    rules = _between(_read("docs", "audit-and-health.md"), "**Decision order**", "\n\n**")
+    rules = _between(_read("docs", "design", "audit-and-health.md"), "**Decision order**", "\n\n**")
     rules = {int(n): (seg, status.split(";")[0].strip()) for n, seg, status in re.findall(
         r"^\| (\d+) \| [^|]+ \| `([^`]+)`[^|]* \| ([^|]+?) \|$", rules, re.M)}
     assert len(rules) == 11, rules

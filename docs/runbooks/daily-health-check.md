@@ -21,7 +21,7 @@ Don't use it to act on an alert. Start with the runbook the check names. During 
 
 ## Before you start
 
-- You need to open the wd2l state-of-health dashboard in the SIEM. The panel numbers below match [Panels](../state-of-health.md#panels).
+- You need to open the wd2l state-of-health dashboard in the SIEM. The panel numbers below match [Panels](../operations/state-of-health.md#panels).
 - You need `sudo` on the receiver host for the host checks. Ask the Enclave 1 team for the log server checks.
 - Panel 20 and any `index=wd2l_audit` search need the `wd2l_auditor` role. Without it they look empty. That is by design.
 - Know whether any planned work is going on. If so, expect amber and some alerts.
@@ -45,7 +45,7 @@ Look at what fired since your last check. The alert names are:
 "WD2L - Audit review (daily)" is a report, not an alert. It runs each morning at 07:00. Its owner needs the `wd2l_auditor` role.
 
 **You should see:** none fired, or each one that fired already has an owner.
-**If not:** use the runbook in step 2 to 9 that matches the alert. For "Opaque content", follow [Operations, opaque content](../operations.md#alert-opaque-content-wd2l_opaque). It is a question for the security owner, not an outage.
+**If not:** use the runbook in step 2 to 9 that matches the alert. For "Opaque content", follow [Operations, opaque content](../operations/operations.md#alert-opaque-content-wd2l_opaque). It is a question for the security owner, not an outage.
 
 ### 2. Read the top row: transfer status and receiver
 Panels 1, 1b, 2 and 3.
@@ -84,13 +84,13 @@ index=wd2l sourcetype=wd2l:health type=reconcile earliest=-25h
 ```
 
 **You should see:** every stream `balanced` true.
-**If not:** open gaps explain an unbalanced stream. Replay recovers them. A stream with a **permanent gap** stays red for good, because re-sent events come back under new numbers. Issue #259 means this keeps the Reconciliation and Open gap events tiles red. That is a known bug, not a new fault. If a stream is unbalanced with **no** open gaps, that is an incident. Tell the security owner and call level 2. See [Operations, reconciliation not balanced](../operations.md#alert-reconciliation-not-balanced).
+**If not:** open gaps explain an unbalanced stream. Replay recovers them. A stream with a **permanent gap** stays red for good, because re-sent events come back under new numbers. Issue #259 means this keeps the Reconciliation and Open gap events tiles red. That is a known bug, not a new fault. If a stream is unbalanced with **no** open gaps, that is an incident. Tell the security owner and call level 2. See [Operations, reconciliation not balanced](../operations/operations.md#alert-reconciliation-not-balanced).
 
 ### 5. Check it is keeping up
 Panels 8 and 9.
 
 **You should see:** the two lines in panel 8 (`sender_events_in` and `events_delivered`) overlap. Delays in panel 9 are at your site's normal values. Examples are 60 seconds, 50 milliseconds, 60 seconds.
-**If not:** a gap between the lines is loss or backlog. Look at panels 4, 11 and 19. A rising ingest delay means the SIEM is slow: [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md). A high link delay with a good clock offset means the receiver falls behind (`kernel_drops`, CPU). See [Operations, measuring delays](../operations.md#measuring-delays).
+**If not:** a gap between the lines is loss or backlog. Look at panels 4, 11 and 19. A rising ingest delay means the SIEM is slow: [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md). A high link delay with a good clock offset means the receiver falls behind (`kernel_drops`, CPU). See [Operations, measuring delays](../operations/operations.md#measuring-delays).
 
 ### 6. Check time
 Panels 6 and 10.
@@ -107,7 +107,7 @@ index=wd2l type=health (sourcetype=wd2l:health OR sourcetype=wd2l:sender:health)
 ```
 
 **You should see:** `audit_ok` true on both. `audit_verify` is `ok`, or empty before the first daily check.
-**If not:** `audit_ok` false means the host can't write its audit file, or its disk is below 256 MB free. See [Free disk space](free-disk-space.md). `audit_verify` `failed` means the chain is broken or the check could not run. Do not edit or delete the files. Tell the security owner. Then follow [Operations, audit trail](../operations.md#alert-audit-trail).
+**If not:** `audit_ok` false means the host can't write its audit file, or its disk is below 256 MB free. See [Free disk space](free-disk-space.md). `audit_verify` `failed` means the chain is broken or the check could not run. Do not edit or delete the files. Tell the security owner. Then follow [Operations, audit trail](../operations/operations.md#alert-audit-trail).
 
 To check the chain on the receiver host yourself:
 
@@ -144,7 +144,7 @@ index=wd2l sourcetype=wd2l:health type=health | head 1
 | table _time open_gap_events forgotten_gap_events uncommitted_at_start output_dropped kernel_drops other_packets bad_frames hec_spool_files hec_rejected_events hec_thread_errors state_save_failed archive_age_s reconcile_unbalanced
 ```
 
-**You should see:** all 0, `state_save_failed` false, and `archive_age_s` under an hour. For `other_packets` and `bad_frames`, anything above 0 means traffic that is not the log flow, or damage on the tap. Tell the security owner and the network owner. See [Reading it](../state-of-health.md#reading-it).
+**You should see:** all 0, `state_save_failed` false, and `archive_age_s` under an hour. For `other_packets` and `bad_frames`, anything above 0 means traffic that is not the log flow, or damage on the tap. Tell the security owner and the network owner. See [Reading it](../operations/state-of-health.md#reading-it).
 
 ### 9. Check the Enclave 1 side
 You can't log in to the log server from Enclave 2. Read Enclave 1's state from the SIEM, and ask the Enclave 1 team to run the unit check. Panels 14 and 15 come from the sender's own health record.
@@ -187,7 +187,7 @@ The check is done when you have been through steps 1 to 9. The day is healthy wh
 | A disk filling, rule 11, `state_save_failed`, `audit_ok` false | [Free disk space](free-disk-space.md) |
 | Time tile red, skew above 50 ms | [Fix a time sync fault](fix-a-time-sync-fault.md) |
 | Reconciliation and Open gap events red for one old stream | Known bug: issue #259. Check that it really is a permanent gap |
-| Audit tile red with `failed` | Tell the security owner. [Operations, audit trail](../operations.md#alert-audit-trail) |
+| Audit tile red with `failed` | Tell the security owner. [Operations, audit trail](../operations/operations.md#alert-audit-trail) |
 | The dashboard is empty or frozen | Check the receiver host (step 8). Panel 2 and "WD2L - Receiver silent" cover this |
 
 ## Call level 2
@@ -210,5 +210,5 @@ Send them:
 ## Related
 
 - Design: [Audit and health](../design/07-audit-and-health.md) and [Loss detection and reconciliation](../design/06-loss-detection-and-reconciliation.md).
-- Detail: [State of health](../state-of-health.md) (the questions, the six segments, [Reading it](../state-of-health.md#reading-it), [Alerts](../state-of-health.md#alerts)), [Operations, alerts](../operations.md#alerts) and [routine](../operations.md#routine).
+- Detail: [State of health](../operations/state-of-health.md) (the questions, the six segments, [Reading it](../operations/state-of-health.md#reading-it), [Alerts](../operations/state-of-health.md#alerts)), [Operations, alerts](../operations/operations.md#alerts) and [routine](../operations/operations.md#routine).
 - Neighbours: [Recover from an unplanned outage](recover-from-an-unplanned-outage.md); [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md); [Free disk space](free-disk-space.md); [Replay a time window](replay-a-time-window.md); [Fix a time sync fault](fix-a-time-sync-fault.md).

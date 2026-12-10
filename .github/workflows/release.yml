@@ -1,6 +1,6 @@
 name: release
 # A version tag (vX.Y.Z or vX.Y.ZrcN) builds, checks, signs and publishes everything, then makes
-# a DRAFT GitHub release for a person to review and publish (docs/releasing.md).
+# a DRAFT GitHub release for a person to review and publish (docs/supply-chain/releasing.md).
 # Anything else is a dry run: the same builds and checks, nothing pushed, signed or released.
 # Dry runs start from workflow_dispatch (once this file is on the default branch), or from a
 # branch push that changes this file.
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 concurrency:
   # A newer dry run of the same branch cancels the older one. A tag run is never cancelled, and
-  # a second run of the same tag waits for the first to finish (docs/releasing.md).
+  # a second run of the same tag waits for the first to finish (docs/supply-chain/releasing.md).
   group: release-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 permissions:
@@ -41,7 +41,7 @@ jobs:
           python3 packaging/release/versions.py --github-output "$GITHUB_OUTPUT"
           if [ "$REAL" = true ]; then
             python3 packaging/release/versions.py --check-tag "$TAG"
-            # Only a commit already merged to main is released (docs/releasing.md).
+            # Only a commit already merged to main is released (docs/supply-chain/releasing.md).
             git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
               || { echo "tag $TAG is not on main: release from main only" >&2; exit 1; }
             # The manifest needs the release's summary; refuse now, not after publish.
@@ -131,7 +131,7 @@ jobs:
           if [ -f cosign.pub ]; then
             cp cosign.pub assets/
           elif [ "$REAL" = true ]; then
-            echo "cosign.pub is missing (docs/releasing.md, one-time setup)" >&2; exit 1
+            echo "cosign.pub is missing (docs/supply-chain/releasing.md, one-time setup)" >&2; exit 1
           fi
           if [ -d image-release ]; then
             cp "image-release/wd2l-$V-image-"*-oci.tar assets/
@@ -274,7 +274,7 @@ jobs:
         with:
           name: attestations
           path: attestations
-      - name: The tag has no release yet (docs/releasing.md, "When a release run fails")
+      - name: The tag has no release yet (docs/supply-chain/releasing.md, "When a release run fails")
         if: ${{ env.REAL == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

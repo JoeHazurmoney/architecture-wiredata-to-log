@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks a title against the commit convention (docs/releasing.md, "Conventions"): a
+"""Checks a title against the commit convention (docs/supply-chain/releasing.md, "Conventions"): a
 Conventional Commit, `<type>[(scope)][!]: <description>`. A squash merge's commit subject is the
 PR title (the merge request title, on other forges), so pr-title.yml checks the title before
 merging, and tests.yml checks what landed on main.
@@ -13,7 +13,7 @@ import re
 import sys
 from typing import Optional, Sequence
 
-# The convention's types (docs/releasing.md, "Conventions"). cliff.toml groups the changelog by
+# The convention's types (docs/supply-chain/releasing.md, "Conventions"). cliff.toml groups the changelog by
 # them; tests/test_check_title.py keeps the two in step.
 TYPES = ("feat", "fix", "security", "docs", "build", "ci", "test", "refactor", "perf", "chore",
          "revert")

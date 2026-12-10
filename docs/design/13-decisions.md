@@ -40,9 +40,9 @@ These choices are visible in the docs or the code. Each has a reason that should
 
 | Choice | The reason | The cost | Where it shows |
 |---|---|---|---|
-| **UDP on the tapped cable, with no return path** | A port that drops everything never completes a TCP handshake, so TCP would never put a byte on the wire. A one-way cable has no way to carry an acknowledgment anyway | There is no retransmission, so loss must be detected and reported, then repaired by a replay or a re-send | `docs/architecture.md` design rule 1; `wd2l/sender.py` |
+| **UDP on the tapped cable, with no return path** | A port that drops everything never completes a TCP handshake, so TCP would never put a byte on the wire. A one-way cable has no way to carry an acknowledgment anyway | There is no retransmission, so loss must be detected and reported, then repaired by a replay or a re-send | `docs/design/architecture.md` design rule 1; `wd2l/sender.py` |
 | **Capture, then parse** | The receiver reads raw frames, from a live capture or from a pcap archive, and parses them itself. A replay then goes through the same code as live traffic. The archive is also raw evidence, and tcpdump keeps capturing while the receiver is down | A raw socket needs `CAP_NET_RAW`. The archive needs disk, about 600 GB a week at full rate | `wd2l/packets.py`; `wd2l/receiver.py`; `deploy/receiver/wd2l-capture.service` |
-| **Sequence numbers per stream** | UDP loses packets silently. A number per event lets the receiver prove it saw everything or name what is missing. A stream id, random for each sender start, plus a `boot` count and the previous stream id, chain the runs, so a whole missed run also shows | A stream's numbers mean nothing across restarts. A re-sent event comes back under a new number, so an old stream with a permanent gap never balances | `wd2l/wire.py`; `wd2l/sender.py`; `docs/interface-description.md` |
+| **Sequence numbers per stream** | UDP loses packets silently. A number per event lets the receiver prove it saw everything or name what is missing. A stream id, random for each sender start, plus a `boot` count and the previous stream id, chain the runs, so a whole missed run also shows | A stream's numbers mean nothing across restarts. A re-sent event comes back under a new number, so an old stream with a permanent gap never balances | `wd2l/wire.py`; `wd2l/sender.py`; `docs/design/interface-description.md` |
 | **A heartbeat every second** | The receiver can tell "quiet" from "broken". The heartbeat carries the last sequence number, the set hash, a snapshot of Enclave 1 and the sender's clock | About 8 kbit/s of extra traffic. A heartbeat that is too big drops optional keys (`heartbeat_trimmed`) | `wd2l/sender.py`; page 07 |
 | **No IP fragmentation** | The sender splits big events into frames that fit the datagram size, and the receiver rebuilds them against a whole-event SHA-256. Fragments are awkward to filter on a tap | Loss hits big events hardest. One lost piece loses the whole event | `wd2l/wire.py` (`encode_event`) |
 | **In-band audit and health** | Enclave 1 has no SIEM and no way to talk back. So the sender sends its own audit and health records over the same link, as a second stream marked by a flag | The records stream is not reconciled and not linked across runs. Its integrity rests on gap detection and the local files | `wd2l/wire.py` (`FLAG_RECORDS`); `wd2l/receiver.py`; page 07 |
@@ -50,7 +50,7 @@ These choices are visible in the docs or the code. Each has a reason that should
 | **A set hash for reconciliation** | A sum of hashes does not depend on order, so late, replayed and duplicate events fit. It proves the receiver delivered what the sender numbered | It does not defend against someone who controls the sender. It cannot show a changed event past a permanent gap | `wd2l/reconcile.py` |
 | **"Delivered" means the SIEM said 200, or the event is on disk** | Anything only in memory at a crash is reported as a gap, never assumed delivered | A crash can produce duplicates. Duplicates were chosen over loss | `wd2l/outputs.py` |
 | **Audit never stops the transfer** | Stopping would lose data that cannot be sent again. A failed audit write is reported, and the record is still forwarded | The audit file can have a hole, which `audit_failure` and `missed` record. The security owner confirms the choice | `wd2l/audit.py`; page 07 |
-| **A copy of every event in Enclave 1** | Loss is detected, not recovered, across a one-way link. A year of copies on the retention server lets a lost window be sent again | An extra server and its own queue. A window with no copy cannot be repaired | `docs/architecture.md` design rule 11 |
+| **A copy of every event in Enclave 1** | Loss is detected, not recovered, across a one-way link. A year of copies on the retention server lets a lost window be sent again | An extra server and its own queue. A window with no copy cannot be repaired | `docs/design/architecture.md` design rule 11 |
 | **Python standard library only** | No third-party packages to review, patch or accredit. The accreditation notes count it as a security property | Everything (HEC, chrony protocol, parsing) is written in the project | `pyproject.toml` (`dependencies = []`) |
 | **Summaries for chatty audit events** | A client retrying a bad token every second would write 86,400 records a day. Summaries are one record per key and minute | The audit record is a count, not each case. The health index keeps one `gap` record per gap | `wd2l/audit.py` (`Summarizer`) |
 
@@ -58,7 +58,7 @@ These choices are visible in the docs or the code. Each has a reason that should
 
 - **Decision records stop at 0011.** The choices in the second table have no ADR. A reviewer who wants one for any of them should open an issue.
 - **Several records name later work.** Each has a "Revisit when" list. Examples are the SIEM losing HEC support (0003), a second consumer in Enclave 2 (0001) and a security-owner decision to enforce flow control of encrypted content (0002).
-- **Open items for the owners** (the event list, the time thresholds, the auditor role, the retention period, permanent gaps) are in the [accreditation notes](../accreditation-notes.md#open-items-for-the-security-and-system-owners). They are decisions that wait for people, and they have no record yet.
+- **Open items for the owners** (the event list, the time thresholds, the auditor role, the retention period, permanent gaps) are in the [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners). They are decisions that wait for people, and they have no record yet.
 - **One design page covers encryption.** [14. Encrypting the payload](14-encrypting-the-payload.md) is a design note, and it is not built.
 
 ## What the lab proved
@@ -68,7 +68,7 @@ Decisions 0001 and 0003 are exercised by the lab's SIEM faults and the HEC tests
 ## Where the detail lives
 
 - [docs/decisions/](../decisions/0001-enclave-2-message-queue.md): all eleven records, from [0001](../decisions/0001-enclave-2-message-queue.md) to [0011](../decisions/0011-vulnerability-scanners.md).
-- [architecture.md](../architecture.md): the design rules and the reasons behind them.
-- [interface-description.md](../interface-description.md): the wire format and stream rules.
-- [accreditation-notes.md](../accreditation-notes.md): trust, risks and open items.
+- [architecture.md](architecture.md): the design rules and the reasons behind them.
+- [interface-description.md](interface-description.md): the wire format and stream rules.
+- [accreditation-notes.md](accreditation-notes.md): trust, risks and open items.
 - Neighbouring pages: [11. Security and hardening](11-security-and-hardening.md), [12. Failure modes and recovery](12-failure-modes-and-recovery.md), [14. Encrypting the payload](14-encrypting-the-payload.md).

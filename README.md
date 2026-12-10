@@ -75,7 +75,7 @@ The design is product-neutral: any log aggregator, network tap and SIEM that fil
 work. The POC was built against Cribl Stream (aggregator) and Splunk (SIEM) as
 examples.
 
-Start with [docs/architecture.md](docs/architecture.md). Design choices, and the options weighed
+Start with [docs/design/architecture.md](docs/design/architecture.md). Design choices, and the options weighed
 for each, are recorded as Architecture Decision Records (ADRs) in
 [docs/decisions/](docs/decisions/).
 
@@ -85,13 +85,13 @@ for each, are recorded as Architecture Decision Records (ADRs) in
 |---|---|
 | `wd2l/` | Python package, standard library only (Python ≥ 3.9) |
 | `wd2l/sender.py`, `wd2l/receiver.py` | Enclave 1: JSON lines in, framed UDP out, heartbeats. Enclave 2: capture or replay, rebuild, gap tracking, outputs |
-| `wd2l/wire.py`, `wd2l/packets.py` | The frame format ([interface description](docs/interface-description.md)); Ethernet/IPv4/UDP parsing, pcap, raw-socket capture |
-| `wd2l/audit.py`, `wd2l/audit_report.py`, `wd2l/reconcile.py` | Hash-chained audit records and their self-check; `wd2l-audit-report`; the set hashes that prove every event arrived unchanged ([audit design](docs/audit-and-health.md)) |
+| `wd2l/wire.py`, `wd2l/packets.py` | The frame format ([interface description](docs/design/interface-description.md)); Ethernet/IPv4/UDP parsing, pcap, raw-socket capture |
+| `wd2l/audit.py`, `wd2l/audit_report.py`, `wd2l/reconcile.py` | Hash-chained audit records and their self-check; `wd2l-audit-report`; the set hashes that prove every event arrived unchanged ([audit design](docs/design/audit-and-health.md)) |
 | `wd2l/fault.py`, `wd2l/hostinfo.py` | Which of six segments has the fault, and by which rule; time quality, NIC and archive probes |
 | `wd2l/opaque.py`, `wd2l/outputs.py`, `wd2l/logsetup.py` | Flagging blobs that can't be inspected ([ADR-0002](docs/decisions/0002-opaque-content.md)); SIEM (HEC) and file output; JSON logs and `SIGUSR1` |
 | `deploy/` | Per host: NIC scripts, nftables, systemd and Quadlet units, auditd rules, the audit seal timer, example SIEM configs (Splunk), a switch example |
 | `docs/` | Architecture, interface description, audit design, deployment guides, runbooks, accreditation notes, ADRs (`docs/decisions/`) |
-| `packaging/`, `.github/workflows/` | How releases are built and checked ([docs/releasing.md](docs/releasing.md)) |
+| `packaging/`, `.github/workflows/` | How releases are built and checked ([docs/supply-chain/releasing.md](docs/supply-chain/releasing.md)) |
 | `lab/`, `samples/`, `tests/` | The whole path in network namespaces; real sample logs; unit, fuzz and end-to-end tests |
 
 ## Try it
@@ -116,7 +116,7 @@ sudo lab/run-lab.sh --image localhost/wd2l:dev    # the same path, from the cont
 The lab needs root and kernel ≥ 5.16 (the nftables egress hook). On the RHEL family:
 `sudo dnf install git python3 iproute iproute-tc nftables tcpdump`; on Ubuntu or Debian:
 `sudo apt install git python3 python3-venv iproute2 nftables tcpdump`. The step-by-step guide,
-with what each run proves: [docs/running-the-lab.md](docs/running-the-lab.md).
+with what each run proves: [docs/lab/running-the-lab.md](docs/lab/running-the-lab.md).
 
 ## Deploying
 
@@ -127,12 +127,12 @@ with what each run proves: [docs/running-the-lab.md](docs/running-the-lab.md).
 4. [Receiver](docs/deployment/receiver.md): capture NIC, archive, `wd2l-receiver`, SIEM
 5. [Containers](docs/deployment/containers.md): the sender and receiver as containers under
    systemd (Quadlet), on the FIPS Red Hat Hardened Images base
-6. [Operations](docs/operations.md), [planned downtime](docs/planned-downtime.md) and the
-   [state-of-health dashboard](docs/state-of-health.md)
+6. [Operations](docs/operations/operations.md), [planned downtime](docs/operations/planned-downtime.md) and the
+   [state-of-health dashboard](docs/operations/state-of-health.md)
 
 What crosses between the enclaves, packet by packet, for the interface control document (ICD):
-[docs/interface-description.md](docs/interface-description.md). Releases, and how to verify one
-offline: [docs/releasing.md](docs/releasing.md).
+[docs/design/interface-description.md](docs/design/interface-description.md). Releases, and how to verify one
+offline: [docs/supply-chain/releasing.md](docs/supply-chain/releasing.md).
 
 ## Also here: a worked example of a secured software supply chain
 
@@ -140,10 +140,10 @@ The transfer above is what wd2l is for. Its releases go into enclaves, where a t
 vulnerable package would be hard to notice and harder to recall, so the release process is built
 as a complete, working example of supply-chain controls. CI runs the build-time checks on every
 release, and whoever receives the files can check the signatures, checksums, provenance and SBOM
-again offline. [docs/releasing.md](docs/releasing.md) has the details and the commands.
-[docs/supply-chain-security.md](docs/supply-chain-security.md) shows how it meets SLSA Build
+again offline. [docs/supply-chain/releasing.md](docs/supply-chain/releasing.md) has the details and the commands.
+[docs/supply-chain/supply-chain-security.md](docs/supply-chain/supply-chain-security.md) shows how it meets SLSA Build
 Level 3, requirement by requirement, and what's still missing.
-[docs/supply-chain-controls.md](docs/supply-chain-controls.md) maps it to NIST SP 800-53 Rev 5.
+[docs/supply-chain/supply-chain-controls.md](docs/supply-chain/supply-chain-controls.md) maps it to NIST SP 800-53 Rev 5.
 
 | Practice | What wd2l does | Why it matters |
 |---|---|---|
@@ -167,7 +167,7 @@ header's reserved space, which only the signed `SHA256SUMS` covers.
 ## Status
 
 Proof of concept, complete as of 1.0.0 and ready to be used with real hardware. It's verified in
-the namespace lab (the end of [architecture.md](docs/architecture.md)), and signed releases have
+the namespace lab (the end of [architecture.md](docs/design/architecture.md)), and signed releases have
 been deployed on AlmaLinux 10, with rsyslog as the aggregator and Splunk as the SIEM:
 * a Raspberry Pi 5 (arm64, SELinux enforcing), in container mode, with a virtual cable standing
   in for the tap and fiber;
@@ -182,8 +182,8 @@ guides list the checks for each.
 
 Audit records (aimed at common audit-control requirements, for example the NIST SP 800-53 AU
 family or SOC 2 CC7.2), end-to-end reconciliation and fault location are built and verified. The
-design, as built, is in [docs/audit-and-health.md](docs/audit-and-health.md); how several live
-log files are tracked and rebuilt from one stream is in [docs/multiple-files.md](docs/multiple-files.md).
+design, as built, is in [docs/design/audit-and-health.md](docs/design/audit-and-health.md); how several live
+log files are tracked and rebuilt from one stream is in [docs/design/multiple-files.md](docs/design/multiple-files.md).
 
 ## License
 

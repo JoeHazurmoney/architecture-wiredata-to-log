@@ -7,7 +7,7 @@
 Everything arriving on the wire is treated as untrusted: sizes are capped, reassembly
 memory is capped, anything malformed is counted and dropped.
 
-Section numbers (§N) are docs/audit-and-health.md's; "ICD §N" is docs/interface-description.md's.
+Section numbers (§N) are docs/design/audit-and-health.md's; "ICD §N" is docs/design/interface-description.md's.
 """
 
 from __future__ import annotations

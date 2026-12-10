@@ -66,8 +66,8 @@ A step that differs by install type shows the container (Quadlet) command first 
 The runbooks give the steps. The reasons and the full detail are in the other docs.
 
 * [The docs front page](../README.md) and [the design set](../design/README.md): how wd2l works and why.
-* [Planned downtime](../planned-downtime.md): the stop and start order, with a diagram.
-* [Operations](../operations.md): the health records, the alerts, replay and re-send.
-* [State of health](../state-of-health.md): what each dashboard tile means.
+* [Planned downtime](../operations/planned-downtime.md): the stop and start order, with a diagram.
+* [Operations](../operations/operations.md): the health records, the alerts, replay and re-send.
+* [State of health](../operations/state-of-health.md): what each dashboard tile means.
 * [Deployment guides](../deployment/containers.md): the install of each side, as RPMs or containers.
-* [Releasing wd2l](../releasing.md): what a release holds and how to verify it offline.
+* [Releasing wd2l](../supply-chain/releasing.md): what a release holds and how to verify it offline.

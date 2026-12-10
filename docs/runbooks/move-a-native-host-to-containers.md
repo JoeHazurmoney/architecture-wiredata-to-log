@@ -186,6 +186,6 @@ Send them:
 
 * [Containers: the sender and receiver under systemd (Quadlet)](../deployment/containers.md): the whole procedure, SELinux, FIPS and signals.
 * [ADR-0005: Quadlet](../decisions/0005-quadlet.md): why the units share the native names.
-* [Planned downtime](../planned-downtime.md): the order of the stop and start.
+* [Planned downtime](../operations/planned-downtime.md): the order of the stop and start.
 * [Design: deployment and packaging](../design/10-deployment-and-packaging.md) and [security and hardening](../design/11-security-and-hardening.md).
 * [Stop, start and restart](stop-start-and-restart.md), [Upgrade the sender and receiver](upgrade-the-sender-and-receiver.md) and [Back up and rebuild a host](back-up-and-rebuild-a-host.md).

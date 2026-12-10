@@ -237,9 +237,9 @@ Send them:
 
 ## Related
 
-* [Planned downtime: stopping and starting wd2l cleanly](../planned-downtime.md): the full text, with the diagram and the lab proof.
+* [Planned downtime: stopping and starting wd2l cleanly](../operations/planned-downtime.md): the full text, with the diagram and the lab proof.
 * [Containers: the sender and receiver under systemd](../deployment/containers.md): the Quadlet units and their stop times (30 s for the sender, 60 s for the receiver).
-* [The state of health dashboard](../state-of-health.md#reading-it): what each tile means during a stop.
-* [Operations: replay](../operations.md#replay-from-the-capture-archive) and [re-sending from Enclave 1](../operations.md#re-sending-from-enclave-1).
+* [The state of health dashboard](../operations/state-of-health.md#reading-it): what each tile means during a stop.
+* [Operations: replay](../operations/operations.md#replay-from-the-capture-archive) and [re-sending from Enclave 1](../operations/operations.md#re-sending-from-enclave-1).
 * [Design: failure modes and recovery](../design/12-failure-modes-and-recovery.md).
 * [Upgrade the sender and receiver](upgrade-the-sender-and-receiver.md) and [Recover from an unplanned outage](recover-from-an-unplanned-outage.md).

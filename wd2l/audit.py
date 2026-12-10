@@ -1,6 +1,6 @@
 """Audit records: one JSON object per line, hash-chained, in append-only files.
 
-Every record has the common fields of docs/audit-and-health.md section 3, plus `n` (1, 2,
+Every record has the common fields of docs/design/audit-and-health.md section 3, plus `n` (1, 2,
 3, ... in its directory's chain), `prev_hash` and `hash`. `hash` is the SHA-256 of the record as
 canonical JSON (keys sorted, no spaces, UTF-8) without `hash`. The first record's `prev_hash` is
 64 zeros. Editing, removing or reordering a record breaks the chain.

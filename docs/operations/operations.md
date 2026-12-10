@@ -5,7 +5,7 @@ The receiver's records about itself are in the SIEM (`index=wd2l sourcetype=wd2l
 same index. Audit records are in `index=wd2l_audit`, readable only by the auditor role
 ([Audit records](#audit-records)). The dashboard is described in
 [state-of-health.md](state-of-health.md); the design behind both is in
-[audit-and-health.md](audit-and-health.md).
+[audit-and-health.md](../design/audit-and-health.md).
 
 ## Health records
 
@@ -103,7 +103,7 @@ on 127.0.0.1:323: as a normal user on the host, `chronyc -h 127.0.0.1 tracking` 
 3. **Kernel drops?** `kernel_drops` rising means the host can't keep up: check CPU and the NIC's
    ring size. A replay may still recover them (tcpdump has its own buffer). A
    `capture receive buffer is … KiB` warning in the receiver's log means `90-wd2l.conf` isn't
-   applied ([receiver guide](deployment/receiver.md#kernel-receive-buffer)).
+   applied ([receiver guide](../deployment/receiver.md#kernel-receive-buffer)).
 4. **Heartbeat stale at the same time?** The link or Enclave 1 was down, the packets never
    arrived, and a replay won't help: [re-send from Enclave 1](#re-sending-from-enclave-1).
 5. **Isolated single-event gaps with a live heartbeat** are loss on the path: check the optics and
@@ -112,7 +112,7 @@ on 127.0.0.1:323: as a normal user on the host, `chronyc -h 127.0.0.1 tracking` 
 ## Alert: reconciliation not balanced
 
 The sender's heartbeats carry a hash of every event it numbered, up to a cut; the receiver keeps
-the same hash of what it delivered ([how](audit-and-health.md#7-reconciliation)). The alert fires
+the same hash of what it delivered ([how](../design/audit-and-health.md#7-reconciliation)). The alert fires
 when a stream has had no balanced `type=reconcile` record for an hour **and** its latest record
 has no open gaps, and none dropped past the cap (`gaps_forgotten`). A stream with gaps is
 "WD2L - Events lost in transfer"'s job.
@@ -166,7 +166,7 @@ The transfer keeps going; the audit records are what is at risk.
 
 The sender found a long blob it can't inspect: `encrypted`, `compressed` or `high-entropy`. The
 events crossed unchanged, so nothing needs replaying; the question is whether the content is
-expected ([ADR-0002](decisions/0002-opaque-content.md)).
+expected ([ADR-0002](../decisions/0002-opaque-content.md)).
 
 1. **Look at the events:**
    ```
@@ -184,12 +184,12 @@ expected ([ADR-0002](decisions/0002-opaque-content.md)).
 Each host records starts and stops, who changed what, replays, debug toggles, and the boundary
 and delivery failures the counters show, in a hash chain: a changed, removed or reordered record
 breaks it. Records hold metadata, counts and hashes, never log content. The catalog is in
-[audit-and-health.md](audit-and-health.md#4-audit-event-catalog).
+[audit-and-health.md](../design/audit-and-health.md#4-audit-event-catalog).
 
 | Copy | Where | Who reads it |
 |---|---|---|
 | Official, each host | `/var/log/wd2l/audit-*.jsonl` (append-only, kept 1 year) | Group `wd2l-audit` |
-| Enclave 1, second copy | The log retention server ([retention-server.md](deployment/retention-server.md#6-wd2l-audit-files)) | Auditors, administrators |
+| Enclave 1, second copy | The log retention server ([retention-server.md](../deployment/retention-server.md#6-wd2l-audit-files)) | Auditors, administrators |
 | SIEM | `index=wd2l_audit`: `wd2l:audit` (receiver), `wd2l:sender:audit` (sender, in-band) | The auditor role only |
 
 **Verify a copy.** Each prints a JSON result (`ok`, or `failed` with the problems) and exits 1 on
@@ -237,7 +237,7 @@ sudo systemctl start wd2l-receiver
 
 On a manual install (code in `/opt/wd2l`), put `env PYTHONPATH=/opt/wd2l` after `sudo -u wd2l`, here
 and for `python3 -m wd2l.audit verify` above. In a container, see
-[containers.md](deployment/containers.md#replay-from-the-archive).
+[containers.md](../deployment/containers.md#replay-from-the-archive).
 `--audit-dir` records the replay (`replay_run`, naming you); it needs the audit token too (name the
 same file twice if the site uses one token). A start can wait up to about 3 minutes for the clock
 ([waiting for the clock](planned-downtime.md#start)).
@@ -258,7 +258,7 @@ never arrived) must be sent again from Enclave 1, from the log retention server'
    `index=enclave1 wd2l_stream=<stream> (wd2l_seq=<first_seq-1> OR wd2l_seq=<last_seq+1>)`. Add a
    margin: numbering follows the aggregator's delivery order, close to time order but not exact.
 2. **Replay it in Enclave 1.** The aggregator reads that window back from the retention server
-   and routes it to `wd2l-sender` only ([retention-server.md](deployment/retention-server.md)).
+   and routes it to `wd2l-sender` only ([retention-server.md](../deployment/retention-server.md)).
 3. **Check in Enclave 2.** The events arrive as new events with new numbers. Ones that had already
    arrived land twice: `| dedup host source _time _raw`. The old stream never balances again;
    the `gap` records and the re-sent events are the record of what happened.

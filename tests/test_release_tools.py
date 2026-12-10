@@ -119,7 +119,7 @@ def test_notes_name_every_asset_the_image_and_its_bases():
                  "sha256sum -c SHA256SUMS", "tar -xf wd2l-0.3.0-image-amd64-oci.tar",
                  "--local-image wd2l-oci", "| linux/arm64 | `sha256:" + "9" * 64 + "` |",
                  "wd2l-0.3.0-image-arm64-oci.tar", "e" * 40,
-                 "https://github.com/o/r/blob/v0.3.0/docs/releasing.md"):
+                 "https://github.com/o/r/blob/v0.3.0/docs/supply-chain/releasing.md"):
         assert part in text, part
     assert "Pre-release" not in text
 
@@ -227,7 +227,7 @@ def test_dry_run_notes_have_no_image_attestation_line():
 
 
 def test_releasing_md_pins_the_signer_workflow_and_the_tag():
-    with open(os.path.join(REPO, "docs", "releasing.md"), encoding="utf-8") as f:
+    with open(os.path.join(REPO, "docs", "supply-chain", "releasing.md"), encoding="utf-8") as f:
         doc = f.read()
     assert "## GitHub build provenance, offline" in doc
     assert "--signer-workflow JoeHazurmoney/architecture-wiredata-to-log/.github/workflows/attest.yml" in doc
@@ -297,14 +297,14 @@ def test_notes_skip_a_platform_without_a_digest(tmp_path, capsys):
 
 
 def test_releasing_md_brings_in_one_platform():
-    with open(os.path.join(REPO, "docs", "releasing.md"), encoding="utf-8") as f:
+    with open(os.path.join(REPO, "docs", "supply-chain", "releasing.md"), encoding="utf-8") as f:
         doc = f.read()
     assert "tar -xf wd2l-<version>-image-<arch>-oci.tar" in doc
     assert "sudo skopeo copy oci:wd2l-oci containers-storage:ghcr.io/joehazurmoney/wd2l:<version>" in doc
 
 
 def test_releasing_md_names_the_attestation_types_publish_uses():
-    with open(os.path.join(REPO, "docs", "releasing.md"), encoding="utf-8") as f:
+    with open(os.path.join(REPO, "docs", "supply-chain", "releasing.md"), encoding="utf-8") as f:
         doc = f.read()
     pub = workflow("publish.yml")
     for t in ("base-image-record/v2", "vuln-scan/v1"):

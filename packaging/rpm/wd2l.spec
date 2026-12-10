@@ -148,7 +148,7 @@ fi
 %systemd_preun wd2l-sender.service wd2l-egress-nic.service wd2l-egress-arp.service
 
 %postun sender
-# Not restarted on upgrade: stop and start it as docs/planned-downtime.md says.
+# Not restarted on upgrade: stop and start it as docs/operations/planned-downtime.md says.
 %systemd_postun wd2l-sender.service wd2l-egress-nic.service wd2l-egress-arp.service
 
 %post receiver
@@ -169,7 +169,7 @@ fi
 if [ $1 -eq 0 ] && [ -x /usr/sbin/semodule ]; then
     /usr/sbin/semodule -X 200 -r wd2l_pcap >/dev/null 2>&1 || :
 fi
-# Not restarted on upgrade: stop and start it as docs/planned-downtime.md says.
+# Not restarted on upgrade: stop and start it as docs/operations/planned-downtime.md says.
 %systemd_postun wd2l-receiver.service wd2l-capture.service wd2l-capture-nic.service wd2l-pcap-prune.service wd2l-pcap-prune.timer
 
 %files

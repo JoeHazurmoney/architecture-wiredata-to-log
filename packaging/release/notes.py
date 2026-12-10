@@ -77,7 +77,7 @@ def notes(names: Dict[str, Any], image: str, digest: str, sums_text: str,
             "images, the RPMs and the Python package, every component and file, who supplies each, what each "
             "RPM needs from the host, and what the vulnerability scans found; the SPDX and CycloneDX files it "
             "is made from stay the authoritative record." % v,
-            "* Bringing a release into an enclave: [releasing.md](%s/releasing.md#bringing-a-release-into-an-enclave)."
+            "* Bringing a release into an enclave: [releasing.md](%s/supply-chain/releasing.md#bringing-a-release-into-an-enclave)."
             % doc, "",
             "## Verify (works offline)", "",
             "Use a `cosign.pub` you got from a trusted channel (the repository at `%s`, or the "
@@ -99,7 +99,7 @@ def notes(names: Dict[str, Any], image: str, digest: str, sums_text: str,
     if digest:
         out.append("gh attestation verify oci://%s@%s %s --bundle-from-oci" % (image, digest, pin))
     out += ["# offline: add --bundle wd2l-%s-attestations.jsonl --custom-trusted-root "
-            "trusted_root.jsonl (docs/releasing.md)" % v,
+            "trusted_root.jsonl (docs/supply-chain/releasing.md)" % v,
             "```", ""]
     pages = [(k, u) for k, u in sorted((attestation_urls or {}).items()) if u]
     if pages:

@@ -169,7 +169,7 @@ jobs:
             [ "$got" = "$D" ] || { echo "::error::$UBI9:$t serves $got, not $D"; exit 1; }
           done
           echo "digest_ubi9=$D" >> "$GITHUB_OUTPUT"
-      - name: Refuse to sign an image an earlier run signed (docs/releasing.md, "When a release run fails")
+      - name: Refuse to sign an image an earlier run signed (docs/supply-chain/releasing.md, "When a release run fails")
         run: |
           # A re-run pushes the same digests (the build is reproducible). Signing them again adds
           # a second set of signatures to an image customers may already have, and the older
@@ -380,7 +380,7 @@ jobs:
           for c in wd2l-sender wd2l-receiver wd2l-audit-report; do
             sudo podman run --rm --pull=never "$U:import-check" "$c" --help > /dev/null
           done
-          # A new package starts private (docs/releasing.md): read it with this run's token.
+          # A new package starts private (docs/supply-chain/releasing.md): read it with this run's token.
           printf '%s' "$REGISTRY_TOKEN" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
           jq -n --arg k "$PWD/cosign.pub" '{default: [{type: "reject"}],
             transports: {docker: {"ghcr.io/joehazurmoney/wd2l-ubi9": [{type: "sigstoreSigned", keyPath: $k,

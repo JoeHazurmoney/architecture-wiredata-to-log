@@ -5,7 +5,7 @@ Linux host with Python 3.9+, `tcpdump`, `nftables`, `ethtool`, and a NIC for the
 
 ## 1. Install
 
-From a release ([how to bring one into the enclave and verify it](../releasing.md#bringing-a-release-into-an-enclave)),
+From a release ([how to bring one into the enclave and verify it](../supply-chain/releasing.md#bringing-a-release-into-an-enclave)),
 on RHEL 9 or RHEL 10 (use the `el9` or `el10` files). The receiver package brings in
 `tcpdump`, `nftables`, `ethtool` and `iproute`.
 
@@ -29,7 +29,7 @@ The packages create:
 They install the units in `/usr/lib/systemd/system`, the scripts in `/usr/libexec/wd2l`, the
 kernel receive buffer setting, and templates (auditd rules, the Quadlet unit, the Splunk files)
 in `/usr/share/wd2l`. They enable nothing. `dnf upgrade` doesn't restart wd2l: restart it as
-[planned-downtime.md](../planned-downtime.md) says.
+[planned-downtime.md](../operations/planned-downtime.md) says.
 
 `dnf remove` stops and disables the units, and takes the code, the units and the SELinux
 modules. It leaves what wd2l wrote and what you added: `/var/log/wd2l` (the audit trail),
@@ -38,7 +38,7 @@ modules. It leaves what wd2l wrote and what you added: `/var/log/wd2l` (the audi
 
 On a host with `localpkg_gpgcheck=1` (the RHEL STIG sets it), `dnf install` needs
 `--nogpgcheck`, after the release is verified: see
-[releasing.md](../releasing.md#bringing-a-release-into-an-enclave).
+[releasing.md](../supply-chain/releasing.md#bringing-a-release-into-an-enclave).
 
 To run the receiver as a container instead, see [containers.md](containers.md). Without the
 RPMs, see [Appendix: manual install](#appendix-manual-install). On a host installed by hand
@@ -114,7 +114,7 @@ It runs as `wd2l` with only `CAP_NET_RAW`. Options (`python3 -m wd2l.receiver --
 | `--max-event`, `--max-buffer` | 256 KB, 64 MB | Input caps |
 | `--hec-queue` | `100000` | Events held in memory for the SIEM. Overflow is reported as `reason=output_dropped` gaps (replay recovers them) |
 | `--stream-retention` | 7 days | How long finished sender runs with nothing open stay fully tracked. Keep it at least as long as the pcap archive |
-| `--audit-dir` | none | `receiver.env` uses `/var/log/wd2l`. Hash-chained audit records, see [the audit design](../audit-and-health.md) and **Audit files** below |
+| `--audit-dir` | none | `receiver.env` uses `/var/log/wd2l`. Hash-chained audit records, see [the audit design](../design/audit-and-health.md) and **Audit files** below |
 | `--audit-min-free-mb` | `256` | Free space the audit directory must keep. Below it, nothing more goes in the audit files: records are still forwarded, counted as missed, and `audit_ok` is false until there is space again |
 | `--hec-audit-token-file` | none | Token for the audit index. `receiver.env` uses `/etc/wd2l/hec-audit.token`. Required when `--audit-dir` and `--hec-url` are both given; if the site uses one token for both, name the `--hec-token-file` file again. Without it, Enclave 1's audit records go to `--out-dir` only, or are dropped and counted (`records_unrouted`) with no `--out-dir`; a warning at start says which |
 | `--audit-index` | `wd2l_audit` | Index that receives audit records |
@@ -128,8 +128,8 @@ It runs as `wd2l` with only `CAP_NET_RAW`. Options (`python3 -m wd2l.receiver --
 | `--chrony-addr` | none | Ask chronyd over UDP (`HOST[:PORT]`, port 323) instead of running `chronyc`. The env file uses `127.0.0.1:323`, for the native and the container unit alike: nothing to run, and no SELinux denial (chronyc can't enter its domain under `NoNewPrivileges`). chronyd's default configuration answers it; `cmdport 0` turns it off |
 | `--max-stratum` | 3 | Time alarm above this chrony stratum. 3 suits a site with its own GPS time; a host on a public NTP pool may need 4 or 5. It applies to the sender's reading too |
 | `--log-format` | text | `receiver.env` uses `json`: one JSON object per log line |
-| `--verbose`, `-v` | off | Debug logging from the start. `SIGUSR1` switches it on and off while running ([operations.md](../operations.md)) |
-| `--no-rx-time` | stamping on | Stop stamping each event's arrival time (`wd2l_rx_time`). Leave it on: it's how delays are measured ([operations.md](../operations.md#measuring-delays)) |
+| `--verbose`, `-v` | off | Debug logging from the start. `SIGUSR1` switches it on and off while running ([operations.md](../operations/operations.md)) |
+| `--no-rx-time` | stamping on | Stop stamping each event's arrival time (`wd2l_rx_time`). Leave it on: it's how delays are measured ([operations.md](../operations/operations.md#measuring-delays)) |
 
 ### Audit files
 
@@ -141,7 +141,7 @@ record breaks the chain.
 so audit files can never fill the disk that holds the capture archive, the spool and the state
 file. If it must share one, size it for them all. The audit files stay under 2 GB a year, even
 with heavy loss, because gaps are summarised once a minute ([audit design, section
-12](../audit-and-health.md#12-storage)). The receiver
+12](../design/audit-and-health.md#12-storage)). The receiver
 keeps `--audit-min-free-mb` free on that filesystem: below it, it writes nothing more to the
 audit files until there is space again, and keeps transferring. Audit records waiting for the
 SIEM have their own spool, `<spool-dir>/audit` (`/var/lib/wd2l/spool/audit`), capped at 10 GiB
@@ -204,9 +204,9 @@ rotate. Why, and why the `--out-dir` file output isn't for production yet:
 * **Alerts**: ten, on lost events, stale heartbeat, a missing sender run, silent receiver,
   unexpected traffic or damage, opaque content, fault segment, reconciliation, audit trail and
   time quality, plus a daily report of audit events for the security owner (see
-  [operations.md](../operations.md)).
+  [operations.md](../operations/operations.md)).
 * **The dashboard**, which shows where a fault is. It is described in
-  [state-of-health.md](../state-of-health.md).
+  [state-of-health.md](../operations/state-of-health.md).
 * **The same parsing add-ons** you use in Enclave 1 for each log source. Events keep their source
   type, so parsed fields come out the same.
 
@@ -227,7 +227,7 @@ put them in an app, e.g. `$SPLUNK_HOME/etc/apps/wd2l/local/`:
   receiver, unexpected traffic or damage, opaque content, fault segment, reconciliation not
   balanced, audit trail, time quality) and the daily audit review. Add your alert actions.
 * `wd2l-health-dashboard.json`: the state-of-health dashboard (Dashboard Studio). Import it, then
-  read [state-of-health.md](../state-of-health.md) for what each panel means.
+  read [state-of-health.md](../operations/state-of-health.md) for what each panel means.
 
 ## 6. Check end to end
 
@@ -257,7 +257,7 @@ After `dnf install`, a host installed by hand keeps running its old copies: unit
 `/etc/systemd/system` win over the packaged ones in `/usr/lib/systemd/system`, and `rpm -V`
 doesn't see them. So, in a planned window:
 
-1. Stop the receiver as [planned-downtime.md](../planned-downtime.md) says. Leave the capture
+1. Stop the receiver as [planned-downtime.md](../operations/planned-downtime.md) says. Leave the capture
    archive running until step 4, so nothing is missed.
 2. Install the packages as in section 1. Edited files in `/etc/wd2l` stay; the packaged ones
    are put beside them as `.rpmnew`.

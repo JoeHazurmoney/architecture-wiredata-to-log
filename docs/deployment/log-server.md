@@ -17,7 +17,7 @@ Addresses used throughout (any unused /30 works; keep them consistent everywhere
 
 ## 1. Install wd2l
 
-From a release ([how to bring one into the enclave and verify it](../releasing.md#bringing-a-release-into-an-enclave)),
+From a release ([how to bring one into the enclave and verify it](../supply-chain/releasing.md#bringing-a-release-into-an-enclave)),
 on RHEL 9 or RHEL 10 (use the `el9` or `el10` files):
 
 ```bash
@@ -37,7 +37,7 @@ The packages create:
 
 They install the units in `/usr/lib/systemd/system`, the scripts in `/usr/libexec/wd2l`, and
 templates (nftables, auditd rules, the Quadlet unit) in `/usr/share/wd2l`. They enable nothing.
-`dnf upgrade` doesn't restart wd2l: restart it as [planned-downtime.md](../planned-downtime.md)
+`dnf upgrade` doesn't restart wd2l: restart it as [planned-downtime.md](../operations/planned-downtime.md)
 says.
 
 `dnf remove` stops and disables the units, and takes the code, the units and the SELinux
@@ -47,7 +47,7 @@ user and the `wd2l-audit` group.
 
 On a host with `localpkg_gpgcheck=1` (the RHEL STIG sets it), `dnf install` needs
 `--nogpgcheck`, after the release is verified: see
-[releasing.md](../releasing.md#bringing-a-release-into-an-enclave).
+[releasing.md](../supply-chain/releasing.md#bringing-a-release-into-an-enclave).
 
 To run the sender as a container instead, see [containers.md](containers.md). Without the RPMs,
 see [Appendix: manual install](#appendix-manual-install). On a host installed by hand before,
@@ -105,7 +105,7 @@ journalctl -u wd2l-sender -f
 
 **Upgrading an install from before the fixed source port:** the new sender options (`--bind 10.255.255.1:5514` in `sender.env`) and the new
 nftables file go together (the firewall now only passes source port 5514). Change both, reload
-nftables, then restart the sender the clean way ([planned-downtime.md](../planned-downtime.md)).
+nftables, then restart the sender the clean way ([planned-downtime.md](../operations/planned-downtime.md)).
 Only after that, add `--src-port 5514` to `/etc/wd2l/receiver.env` in Enclave 2. In the other order the
 receiver counts every packet as `other_packets` until the sender is changed.
 
@@ -124,20 +124,20 @@ Every minute (`--stats-interval`) it logs its stream id, last sequence number an
 | `--stats-interval` | `60` s | Seconds between the `stream=… last_seq=…` log lines. The per-minute health record, audit summaries and checks keep their own minute |
 | `--auth-token-file` | none | Must match the token set in the log aggregator |
 | `--extra-field` | none | Extra aggregator field to carry as an indexed field in the SIEM (repeatable) |
-| `--source-seq` | off | Number events per file (`wd2l_src_seq`) so Enclave 2 can rebuild interleaved files and name lost lines. See [multiple-files.md](../multiple-files.md) |
-| `--no-tx-time` | stamping on | Stop stamping each event's send time (`wd2l_tx_time`). Leave it on: Enclave 2 uses it to split delays by segment ([operations.md](../operations.md#measuring-delays)) |
+| `--source-seq` | off | Number events per file (`wd2l_src_seq`) so Enclave 2 can rebuild interleaved files and name lost lines. See [multiple-files.md](../design/multiple-files.md) |
+| `--no-tx-time` | stamping on | Stop stamping each event's send time (`wd2l_tx_time`). Leave it on: Enclave 2 uses it to split delays by segment ([operations.md](../operations/operations.md#measuring-delays)) |
 | `--no-opaque-check` | check on | Stop flagging long encrypted, compressed or random-looking blobs (`wd2l_opaque`). Leave it on: see [ADR-0002](../decisions/0002-opaque-content.md) |
 | `--state` | none | Restart count and previous stream, so the receiver can link runs and report a missed one. `sender.env` uses `/var/lib/wd2l/sender.json` |
 | `--drain-timeout` | `2` s | On shutdown, how long to keep reading input that is already arriving |
 | `--input-rcvbuf` | `262144` | TCP receive buffer for the aggregator connection. Bounds input that is acknowledged but not yet read |
-| `--audit-dir` | none | `sender.env` uses `/var/log/wd2l`. Hash-chained audit records, see [the audit design](../audit-and-health.md) and **Audit files** below |
+| `--audit-dir` | none | `sender.env` uses `/var/log/wd2l`. Hash-chained audit records, see [the audit design](../design/audit-and-health.md) and **Audit files** below |
 | `--audit-min-free-mb` | `256` | Free space the audit directory must keep. Below it, nothing more goes in the audit files: records are still forwarded, counted as missed, and `audit_ok` is false until there is space again |
 | `--egress-iface` | none | `sender.env` uses `ens224`. NIC carrier and transmit counters go into every heartbeat |
 | `--chronyc` | `chronyc` | The command that reports time quality (synced, stratum, offset) |
 | `--chrony-addr` | none | Ask chronyd over UDP (`HOST[:PORT]`, port 323) instead of running `chronyc`. The env file uses `127.0.0.1:323`, for the native and the container unit alike: nothing to run, and no SELinux denial (chronyc can't enter its domain under `NoNewPrivileges`). chronyd's default configuration answers it; `cmdport 0` turns it off |
 | `--max-stratum` | 3 | Above this chrony stratum, the sender's own `time_quality` audit records say it's out of limits. 3 suits a site with its own GPS time; a host on a public NTP pool may need 4 or 5. The dashboard's time alarm uses the receiver's `--max-stratum`, for both sides: set it there too |
 | `--log-format` | text | `sender.env` uses `json`: one JSON object per log line |
-| `--verbose`, `-v` | off | Debug logging from the start. `SIGUSR1` switches it on and off while running ([operations.md](../operations.md)) |
+| `--verbose`, `-v` | off | Debug logging from the start. `SIGUSR1` switches it on and off while running ([operations.md](../operations/operations.md)) |
 
 ### Audit files
 
@@ -147,7 +147,7 @@ the one before it, so a removed or changed record breaks the chain.
 **Disk space.** Put `/var/log/wd2l` on a filesystem of its own (a partition or logical volume),
 so audit files can never fill the disk that holds the sender's state file and the aggregator's
 data. If it must share one, size it for them all. The audit files stay under 2 GB a year
-([audit design, section 12](../audit-and-health.md#12-storage)).
+([audit design, section 12](../design/audit-and-health.md#12-storage)).
 The sender keeps `--audit-min-free-mb` free on that filesystem: below it, it writes nothing more
 to the audit files until there is space again, and keeps sending. The records still cross
 in-band.
@@ -432,7 +432,7 @@ After `dnf install`, a host installed by hand keeps running its old copies: unit
 `/etc/systemd/system` win over the packaged ones in `/usr/lib/systemd/system`, and `rpm -V`
 doesn't see them. So, in a planned window:
 
-1. Stop the sender as [planned-downtime.md](../planned-downtime.md) says.
+1. Stop the sender as [planned-downtime.md](../operations/planned-downtime.md) says.
 2. Install the packages as in section 1. Edited files in `/etc/wd2l` stay; the packaged ones
    are put beside them as `.rpmnew`.
 3. Units from before 0.3 carry the sender's options in `ExecStart=`. Put them in

@@ -168,7 +168,7 @@ A replay runs the same receiver code over pcap files instead of the live NIC: `w
 - **It is audited.** A `replay_run` record notes the files at the start. At the finish it notes each file's SHA-256, the events filled and the duplicates skipped. A replay doesn't change the saved settings hash.
 - **It reads classic pcap only,** as `tcpdump -w` writes it, oldest file first by modification time. A record cut off at the end of a file still being written is skipped.
 
-Page [06](06-loss-detection-and-reconciliation.md) explains how a replay closes a gap, and the [operations guide](../operations.md#replay-from-the-capture-archive) has the command.
+Page [06](06-loss-detection-and-reconciliation.md) explains how a replay closes a gap, and the [operations guide](../operations/operations.md#replay-from-the-capture-archive) has the command.
 
 ## Timers
 
@@ -229,5 +229,5 @@ Every minute the receiver writes a `health` record with all its counters, a map 
 - `wd2l/packets.py`: Ethernet, VLAN, IPv4 and UDP parsing, pcap files, the live socket.
 - `wd2l/outputs.py`: the HEC output, the spool and the file output.
 - [receiver.md](../deployment/receiver.md): install, the capture NIC, the archive, every option, and the SIEM's needs.
-- [operations.md](../operations.md): health records, gap reasons, alerts and replay.
+- [operations.md](../operations/operations.md): health records, gap reasons, alerts and replay.
 - [ADR-0001](../decisions/0001-enclave-2-message-queue.md) and [ADR-0003](../decisions/0003-receiver-to-siem-delivery.md): no queue, no forwarder, no event file.

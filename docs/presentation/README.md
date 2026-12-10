@@ -83,10 +83,10 @@ Every number and every screen comes from a real lab run. Nothing is mocked up, e
 Slides B12 and B13 come from a lab run captured on 2026-12-10. The screen on B13 shows times in the SIEM user's own time zone, not UTC.
 
 - **The followed event** was typed on the lab's log server and searched for in the lab's SIEM. It is event 1685 of stream `121bed284fe32dbb`. It crossed the link in 5 ms.
-- **The software lab runs** are `lab/run-lab.sh` with no options, with `--loss 1`, with `--receiver-outage`, with `--fault tap-down` and with `--files`. [Running the lab](../running-the-lab.md) explains each one.
-- **The packet layout and sizes** come from [the interface description](../interface-description.md).
+- **The software lab runs** are `lab/run-lab.sh` with no options, with `--loss 1`, with `--receiver-outage`, with `--fault tap-down` and with `--files`. [Running the lab](../lab/running-the-lab.md) explains each one.
+- **The packet layout and sizes** come from [the interface description](../design/interface-description.md).
 - **The path through an aggregator** (slides B12 and B13) is the setup in [the log server guide](../deployment/log-server.md#an-aggregator-in-front-of-rsyslog). The source hosts were a Windows PC, `homepc`, and a Linux VM, `wd2l-recv`.
-- **The six steps to production** follow [the architecture](../architecture.md) and [the network guide](../deployment/network.md).
+- **The six steps to production** follow [the architecture](../design/architecture.md) and [the network guide](../deployment/network.md).
 
 The lab uses a virtual switch in place of a real tap and fiber. The deck says so on slides 4 and 12.
 

@@ -75,7 +75,7 @@ PASS: every event arrived intact or is accounted for in a reported gap
 
 Both namespaces share one clock, so the offset is about 0. The three opaque events are blobs
 planted on purpose (random, gzip, PGP), which the sender must flag
-([ADR-0002](decisions/0002-opaque-content.md)).
+([ADR-0002](../decisions/0002-opaque-content.md)).
 
 | Run | What should happen |
 |---|---|
@@ -83,7 +83,7 @@ planted on purpose (random, gzip, PGP), which the sender must flag
 | `--loss 1` | Some logs are lost, and every one is reported by number. PASS means nothing went missing unreported and nothing was falsely reported |
 | `--receiver-outage` | The receiver misses about 2 seconds; the archive replay fills them with no duplicates |
 | `--receiver-crash` | The same, with the receiver killed. Nothing is lost; some logs arrive twice (the `duplicates` line), allowed because they are identical and carry the same number |
-| `--maintenance` | The [planned-downtime](planned-downtime.md) order: half the logs, everything stopped, everything started in reverse, the rest. Two sender runs, each with `input unread at stop: 0`; no gaps, no replay |
+| `--maintenance` | The [planned-downtime](../operations/planned-downtime.md) order: half the logs, everything stopped, everything started in reverse, the rest. Two sender runs, each with `input unread at stop: 0`; no gaps, no replay |
 
 Every run also checks that Enclave 2 sent nothing: "frames Enclave 2 tried to send" counts what
 the lab's drop rule on the capture NIC stopped, and "frames sent back toward Enclave 1 from
@@ -115,7 +115,7 @@ the lab compares SHA-256 hashes of the originals and the rebuilt copies. `--file
 last option.
 
 **The sample logs** (`samples/logs/`: `messages`, `secure`, `audit.log` from a disposable cloud
-VM; see [samples/logs/README.md](../samples/logs/README.md)):
+VM; see [samples/logs/README.md](../../samples/logs/README.md)):
 
 ```bash
 sudo lab/run-lab.sh --files samples/logs/messages samples/logs/secure samples/logs/audit.log
@@ -130,7 +130,7 @@ The lab's own table ends `PASS: every file rebuilt byte for byte`. With `--loss 
 their lines. `--interleave` merges the files by each line's timestamp; the sender numbers lines
 per file (`--source-seq`) and Enclave 2 separates them again. With `--loss 1`, each damaged file
 is listed with its missing line numbers. How it works, and what the real pipeline needs, is in
-[multiple-files.md](multiple-files.md).
+[multiple-files.md](../design/multiple-files.md).
 
 **Your own logs:** copy them first (live logs keep growing), hash the copies, send them, and check
 the rebuilt files against your hashes. Then delete both copies: they hold real user names, host
@@ -152,7 +152,7 @@ restored exactly.
 ## 9. Inject faults and see where the receiver places them
 
 Each `--fault` run injects one fault, checks that the first fault the receiver reports names the
-right segment and rule ([the rules](audit-and-health.md#10-where-is-the-fault-the-rules)), then
+right segment and rule ([the rules](../design/audit-and-health.md#10-where-is-the-fault-the-rules)), then
 that the report clears.
 It ends with `PASS: fault reported where expected, then cleared`, and the usual `PASS` too.
 
@@ -191,7 +191,7 @@ sudo lab/run-lab.sh --image localhost/wd2l:dev
 ```
 
 Both sides use `--chrony-addr`, and the run raises `net.core.rmem_max` as production does
-([receiver guide](deployment/receiver.md#kernel-receive-buffer)). `--receiver-outage` works with
+([receiver guide](../deployment/receiver.md#kernel-receive-buffer)). `--receiver-outage` works with
 `--image`; the fault runs and `--receiver-crash` don't (they would freeze or kill the podman
 client, not wd2l).
 

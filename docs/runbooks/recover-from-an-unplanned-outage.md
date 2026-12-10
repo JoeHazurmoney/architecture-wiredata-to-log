@@ -41,7 +41,7 @@ index=wd2l sourcetype=wd2l:health type=fault | head 5
 | table _time fault_status fault_segment fault_rule fault_detail previous_status
 ```
 
-**You should see:** a `fault_segment` and a `fault_rule`. The common ones are below. The full table is in [Reading it](../state-of-health.md#reading-it).
+**You should see:** a `fault_segment` and a `fault_rule`. The common ones are below. The full table is in [Reading it](../operations/state-of-health.md#reading-it).
 
 | Segment and rule | Meaning | Where to look |
 |---|---|---|
@@ -143,7 +143,7 @@ index=wd2l sourcetype=wd2l:health type!=health earliest=-6h
 |---|---|---|
 | `gap`, `reason=receiver_restart` | The receiver stopped without a clean stop | Step 6, replay from the archive |
 | `gap`, `reason=output_dropped` | The receiver took the events but could not send them | Fix the SIEM or disk first, then step 6 |
-| `gap`, `reason=not_received` with the receiver up | Packets never reached the capture NIC | Check `kernel_drops` and NIC errors: [events lost](../operations.md#alert-events-lost-typegap). Try step 6 anyway if `kernel_drops` rose |
+| `gap`, `reason=not_received` with the receiver up | Packets never reached the capture NIC | Check `kernel_drops` and NIC errors: [events lost](../operations/operations.md#alert-events-lost-typegap). Try step 6 anyway if `kernel_drops` rose |
 | `gap`, `reason=not_received`, with `heartbeat_stale` at the same time | The link, the capture or Enclave 1 was down | Step 7, re-send from Enclave 1 |
 | `stream_lost` | A sender run went quiet without a clean stop (`stream_end`) | Look for `gap` records for that `stream`. Handle them as above |
 | `stream_missing` | A sender run never reached Enclave 2 | Step 7, re-send from Enclave 1 |
@@ -247,13 +247,13 @@ index=wd2l sourcetype=wd2l:health type=reconcile earliest=-3h
 | Receiver starts, then stops with `state file … is unreadable` | The state file is damaged | Do not move or delete it. Go to Call level 2 |
 | `stream_missing` or many gaps right after the sender started | The sender ran while nothing captured | Step 7 |
 | Stream stays unbalanced after a replay | The events came from a re-send, so they have new numbers | Expected. The old stream never balances again. Issue #259 keeps the Reconciliation and Open gap events tiles red until it is fixed |
-| Unbalanced and no open gaps | Events counted on one side only, or changed on the way | This is not normal. Go to Call level 2. See [reconciliation not balanced](../operations.md#alert-reconciliation-not-balanced) |
+| Unbalanced and no open gaps | Events counted on one side only, or changed on the way | This is not normal. Go to Call level 2. See [reconciliation not balanced](../operations/operations.md#alert-reconciliation-not-balanced) |
 | `sender_boot_reset` | The sender's state file was lost | Nothing is lost by itself. Ask why the file was lost |
 | Replay summary still shows `open_gap_events` above 0 | Those packets never reached the capture NIC | Step 7 |
 | `state_save_failed` is true | `/var/lib/wd2l` is full or read-only | Go to [Free disk space](free-disk-space.md) |
 | `gaps_forgotten` record, or `forgotten_gap_events` above 0 | A stream passed 100,000 open gap ranges. A replay can't fill the oldest | Re-send from Enclave 1. Go to Call level 2 |
-| Heartbeats never return after step 3 | Link, tap or egress NIC | Ask Enclave 1 about carrier on the egress NIC, then check the tap and fiber. See [Reading it](../state-of-health.md#reading-it) |
-| `kernel_drops` rising | The receiver host cannot keep up | Check CPU and the NIC receive ring. See [events lost](../operations.md#alert-events-lost-typegap) |
+| Heartbeats never return after step 3 | Link, tap or egress NIC | Ask Enclave 1 about carrier on the egress NIC, then check the tap and fiber. See [Reading it](../operations/state-of-health.md#reading-it) |
+| `kernel_drops` rising | The receiver host cannot keep up | Check CPU and the NIC receive ring. See [events lost](../operations/operations.md#alert-events-lost-typegap) |
 
 ## Call level 2
 
@@ -275,5 +275,5 @@ Send them:
 ## Related
 
 - Design: [Failure modes and recovery](../design/12-failure-modes-and-recovery.md) and [Loss detection and reconciliation](../design/06-loss-detection-and-reconciliation.md).
-- Detail: [Operations](../operations.md) (health records, gap reasons), [Planned downtime](../planned-downtime.md) ("If something went wrong"), [Audit and health](../audit-and-health.md#10-where-is-the-fault-the-rules) (the fault rules).
+- Detail: [Operations](../operations/operations.md) (health records, gap reasons), [Planned downtime](../operations/planned-downtime.md) ("If something went wrong"), [Audit and health](../design/audit-and-health.md#10-where-is-the-fault-the-rules) (the fault rules).
 - Neighbours: [Replay a time window](replay-a-time-window.md); [Stop, start and restart the sender and receiver](stop-start-and-restart.md); [Free disk space](free-disk-space.md); [Fix a time sync fault](fix-a-time-sync-fault.md); [Daily health check](daily-health-check.md).
