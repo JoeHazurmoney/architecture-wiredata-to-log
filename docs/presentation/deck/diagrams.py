@@ -470,6 +470,73 @@ def tap_detail(slide, box: Box) -> None:
           0.42, "No strand leads back", DANGER, WHITE)
 
 
+def host_path(slide, box: Box) -> None:
+    """A log from another host, hop by hop, with the same host name under every hop.
+
+    Two rows of four places. The first row is the way to the log server. The second row
+    crosses the one-way link, which takes the second place, between the sender and receiver.
+    """
+    g = _group(slide, "host_path")
+    b = _inset(box)
+    wide = b.width >= 10
+    cols = 4
+    gap = min(0.55, max(0.3, 0.05 * b.width))
+    card_w = (b.width - (cols - 1) * gap) / cols
+    label_h, row_gap, banner_h = 0.3, 0.5, 0.55
+    card_h = min(1.4, (b.height - 2 * label_h - row_gap - 0.15 - banner_h) / 2)
+    top = _vcenter(b, 2 * label_h + 2 * card_h + row_gap + 0.15 + banner_h)
+    y1 = top + label_h
+    y2 = y1 + card_h + row_gap
+    xs = [b.left + i * (card_w + gap) for i in range(cols)]
+
+    # (title, second line, x, y, tint, outline, host tag fill, host tag text color)
+    hops = [
+        ("Source host", "homepc or wd2l-recv", xs[0], y1, E1_TINT, E1, E1, WHITE),
+        ("Forwarder", "on that host", xs[1], y1, E1_TINT, E1, WHITE, NAVY),
+        ("Log aggregator", "e.g. Cribl", xs[2], y1, E1_TINT, E1, WHITE, NAVY),
+        ("rsyslog", "wd2l-logsrv, TCP 601", xs[3], y1, E1_TINT, E1, WHITE, NAVY),
+        ("wd2l sender", "numbers the event", xs[0], y2, E1_TINT, E1, WHITE, NAVY),
+        ("wd2l receiver", "checks the event", xs[2], y2, E2_TINT, E2, WHITE, NAVY),
+        ("SIEM", "index enclave1", xs[3], y2, E2_TINT, E2, E2, WHITE),
+    ]
+    pill_h = 0.38
+    for i, (title, sub, x, y, tint, outline, tag, tag_color) in enumerate(hops, start=1):
+        card = _shape(g, MSO_SHAPE.ROUNDED_RECTANGLE, f"hop:{i}", x, y, card_w, card_h,
+                      fill=tint, line=outline, line_w=1.5, radius=0.1)
+        _write(card, [(title, 18 if wide else 14, NAVY, True),
+                      (sub, 16 if wide else 14, INK, False)],
+               anchor=MSO_ANCHOR.TOP, margin=0.05)
+        _pill(g, f"host:{i}", x + 0.07, y + card_h - pill_h - 0.1, card_w - 0.14, pill_h,
+              "host=homepc", tag, tag_color)
+
+    mid1, mid2 = y1 + card_h / 2, y2 + card_h / 2
+    for i in (0, 1, 2):
+        _arrow(g, f"arrow:{i + 1}", xs[i] + card_w + 0.04, mid1, xs[i + 1] - 0.04, mid1)
+    # Down from rsyslog, back to the left, and into the sender.
+    turn = y1 + card_h + row_gap / 2
+    _polyline(g, "arrow:4", [(xs[3] + card_w / 2, y1 + card_h + 0.04),
+                             (xs[3] + card_w / 2, turn), (xs[0] + card_w / 2, turn),
+                             (xs[0] + card_w / 2, y2 - 0.04)], color=INK, head=True)
+    start, end = xs[0] + card_w + 0.06, xs[2] - 0.06
+    _arrow(g, "arrow:link", start, mid2, end, mid2, color=LINK_DARK, width=4)
+    link_w = min(end - start - 0.2, 2.3)
+    _pill(g, "link:name", (start + end - link_w) / 2, mid2 - 0.54, link_w, 0.42,
+          "One-way link", LINK_DARK, WHITE)
+    _label(g, "link:parts", start, mid2 + 0.08, end - start, 0.34,
+           [("nothing comes back", 14, INK, False)])
+    _arrow(g, "arrow:6", xs[2] + card_w + 0.04, mid2, xs[3] - 0.04, mid2)
+
+    _label(g, "zone:e1-top", b.left, top, card_w, label_h, [("Enclave 1", 14, NAVY, True)],
+           align=PP_ALIGN.LEFT)
+    low = y2 + card_h
+    _label(g, "zone:e1", xs[0], low, card_w, label_h, [("Enclave 1", 14, NAVY, True)])
+    _label(g, "zone:e2", xs[2], low, 2 * card_w + gap, label_h, [("Enclave 2", 14, NAVY, True)])
+    banner = _shape(g, MSO_SHAPE.ROUNDED_RECTANGLE, "banner", b.left, low + label_h + 0.15,
+                    b.width, banner_h, fill=E2, radius=0.1)
+    _write(banner, [("The SIEM shows the host name set at the source", 16, WHITE, True)],
+           margin=0.1)
+
+
 def checklist(slide, box: Box, items: list[tuple[str, str]], result: str) -> None:
     """Checks the receiver runs, top to bottom, then the result. Each item is (check, meaning)."""
     if not items:
