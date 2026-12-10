@@ -1,7 +1,7 @@
 ---
 type: Runbook
 title: Stop, start and restart the sender and receiver
-description: Stop and start wd2l on the Enclave 1 log server and the Enclave 2 receiver host in the order that loses no events.
+description: Stop and start wd2l on both hosts, the log server and the receiver, in the order that loses no events.
 tags: [wd2l, runbook, sender, receiver, downtime]
 status: stable
 ---
@@ -10,6 +10,9 @@ status: stable
 
 **Run by:** the level 1 admin team. **Applies to:** sender and receiver, on container (Quadlet) and native RPM hosts.
 **Events at risk:** None if you follow the order. Out of order, events can be lost, and some can't be asked for again.
+**Proven:** on 2026-12-10, during an upgrade on container hosts: a pair and a single box. The stop and start order worked.
+So did the linked-run check, the packet-rate check and the aggregator queue. Native RPM hosts were not run.
+That run was an upgrade, so it doesn't prove the reboot or link work cases.
 
 This runbook stops and starts wd2l cleanly. It covers the whole system, the sender alone, the receiver alone and a host reboot. The rule is to stop from the source end and start from the far end. The log aggregator's queue holds events while anything downstream is down. Two mistakes lose events. One is stopping the sender while the aggregator still writes to it. The other is sending while Enclave 2 isn't capturing.
 
@@ -44,7 +47,7 @@ You need `sudo` on the Enclave 1 log server and on the Enclave 2 receiver host. 
 3. **Check the aggregator's queue can hold the window.** At 1,000 events a second and about 1 KB each, that is about 3.6 GB an hour. wd2l has no time limit of its own.
 4. **Leave the state files alone.** They are `/var/lib/wd2l/sender.json` on the log server and `/var/lib/wd2l/state.json` on the receiver. They link the two runs and record what was delivered. If the work could wipe `/var/lib`, back them up first. See [Back up and rebuild a host](back-up-and-rebuild-a-host.md).
 
-The NIC names below are the defaults: `ens224` on the log server and `ens256` on the receiver. Use your own if they differ.
+The commands below use `ens224` on the log server and `ens256` on the receiver. NIC names differ by site, so check yours. Read the `IFACE=` line in `/etc/wd2l/egress.env` on the log server. On the receiver, read it in `/etc/wd2l/capture.env`.
 
 **Stop if** you can't reach the other enclave's team for a full stop. Use the "no Enclave 1 team" row of the table, or wait.
 
@@ -59,6 +62,7 @@ Events must wait in the aggregator's queue and not be dropped. Run this on the E
 * If the log server itself is being patched, stop the aggregator service. Forwarding agents buffer meanwhile. Plain UDP syslog sources (firewalls, switches) usually don't.
 * Otherwise, pause or disable the aggregator's output to the sender, so events wait in its persistent queue. Check in its documentation that this queues and doesn't drop. Try it once when things are quiet.
 * For rsyslog, use `sudo systemctl stop rsyslog`. Its disk queue and journal position are kept.
+* A log aggregator (e.g. Cribl) may send to rsyslog on this host. Stopping rsyslog also closes its listening port, so the aggregator queues. Check that its queue holds events and doesn't drop them. See [An aggregator in front of rsyslog](../deployment/log-server.md#an-aggregator-in-front-of-rsyslog).
 
 Then check that the sender's input is quiet:
 
@@ -77,10 +81,10 @@ The sender drains its input and sends a final heartbeat when it stops. That is h
 ```bash
 sudo systemctl stop wd2l-sender
 journalctl -u wd2l-sender -n 50 -o cat | grep -o 'final: last_seq=[0-9]*'
-journalctl -u wd2l-sender -n 50 -o cat | grep -o 'shutdown_unread_bytes[^,]*'   # must end in 0
+journalctl -u wd2l-sender -n 50 -o cat | grep -o 'shutdown_unread_bytes[^,]*' | tail -1   # must end in 0
 ```
 
-**You should see:** a `final: last_seq=<N>` line, and `shutdown_unread_bytes` ending in 0.
+**You should see:** one `final: last_seq=<N>` line, and one `shutdown_unread_bytes` line ending in 0. If you see two `final:` lines, the last one is from this stop.
 Note `last_seq` and tell Enclave 2.
 **Stop if:** `shutdown_unread_bytes` is not 0. Input was still arriving. Go to [If something goes wrong](#if-something-goes-wrong).
 
@@ -100,8 +104,8 @@ index=wd2l sourcetype=wd2l:health earliest=-15m type IN (stream_end, gap)
 | table _time type stream last_seq first_seq count reason sender.shutdown_unread_bytes
 ```
 
-**You should see:** one `stream_end` with the `last_seq` from step 2, and no `gap`.
-**Stop if:** there is a `gap`, or no `stream_end`. Go to [If something goes wrong](#if-something-goes-wrong).
+**You should see:** one `stream_end` for each stream, and no `gap`. With the shipped settings there are two streams. One carries your events. The other carries the sender's own audit and health records. One of the `stream_end` rows has the `last_seq` from step 2.
+**Stop if:** there is a `gap`, or no `stream_end` has that `last_seq`. Go to [If something goes wrong](#if-something-goes-wrong).
 
 ### 4. Stop the receiver, and the capture if the host goes down (Enclave 2)
 
@@ -127,12 +131,18 @@ The receiver must be capturing before the sender sends, because nothing can ask 
 sudo systemctl start wd2l-capture wd2l-receiver     # wd2l-capture-nic starts with them
 ip -d link show ens256                  # UP, PROMISC, NOARP, no address
 sudo nft list table netdev wd2l_notx    # the capture NIC's egress drop (kernel 5.16+)
-ls -lt /var/lib/wd2l/pcap | head -3     # a new capture file
+sudo ls -lt /var/lib/wd2l/pcap | head -3  # the capture file
 journalctl -u wd2l-receiver -b --no-pager | tail -5
+systemctl show -p NRestarts wd2l-receiver    # NRestarts=0
 ```
 
-**You should see:** the log shows `loaded state for … streams` and `capturing on ens256`. A `heartbeat_stale` record is expected, because the sender is still stopped.
-**Stop if:** the log warns that events "were handed to the output but not confirmed before the last stop". That means the receiver stopped uncleanly. Go to [If something goes wrong](#if-something-goes-wrong).
+**You should see:** the log shows `loaded state for … streams` and `capturing on ens256`. `NRestarts` is 0. A `heartbeat_stale` record is expected, because the sender is still stopped.
+
+A new capture file appears only if you stopped the capture. If it kept running, the restart makes no new file.
+
+An `NRestarts` above 0 means a start failed and systemd tried again. `tail -5` can hide that, so read the whole log: `journalctl -u wd2l-receiver -b --no-pager`. One known fault is a `lsetxattr … operation not permitted` line on an audit file (issue #314). Run `systemctl is-active wd2l-receiver`. If it says `active` and the log shows `capturing on`, go on, and tell level 2.
+
+**Stop if:** the log warns that events "were handed to the output but not confirmed before the last stop". That means the receiver stopped uncleanly. Also stop if the receiver doesn't stay `active`. Go to [If something goes wrong](#if-something-goes-wrong).
 
 If the log server rebooted, an aggregator that starts at boot is no longer held. Hold it again before step 7. Tell Enclave 1 the receiver is up.
 
@@ -154,19 +164,21 @@ Then start the sender.
 * Container (Quadlet) unit, if you masked it in step 2: `sudo systemctl unmask wd2l-sender`, then `sudo systemctl start wd2l-sender`. If you did not mask it, only start it.
 
 ```bash
-journalctl -u wd2l-sender -n 5 --no-pager
+journalctl -u wd2l-sender -n 50 -o cat | grep 'boot '
 ```
 
-**You should see:** `boot <B> after stream <old id> (last seq <N>)`. The new run names the old one. Only heartbeats flow so far.
+**You should see:** `boot <B> after stream <old id> (last seq <N>)` as the last line. Its `<N>` matches step 2, so the new run names the old one. Only heartbeats flow so far. Podman's own log lines can crowd this line out, so `grep` picks it out.
 **Stop if:** `is-active` is not `active`, or the neighbor entry is missing. Go to [If something goes wrong](#if-something-goes-wrong).
 
 ### 8. Confirm heartbeats arrive (Enclave 2)
 
-This is the link test. In the SIEM, look for a `stream_start` for the new run, then `heartbeat_restored`. Tell Enclave 1.
+This is the link test. In the SIEM, look for a `stream_start` for each stream of the new run, then `heartbeat_restored`. With the shipped settings there are two `stream_start` rows. Tell Enclave 1.
 
 **Stop if:** no heartbeat arrives. Do not release the aggregator. Check the link and the sender.
 
 ### 9. Release the aggregator's output (Enclave 1)
+
+Release what you held in step 1. If you stopped rsyslog, start the `rsyslog` service again.
 
 The queue drains through the sender. Every minute, `journalctl -u wd2l-sender` shows `last_seq` climbing.
 
@@ -176,15 +188,20 @@ journalctl -u wd2l-sender --since -5min | grep last_seq
 
 **You should see:** `last_seq` rising on each line.
 
+With an aggregator in front of rsyslog, check that the aggregator's queue drains too. Events keep their own time, so they arrive late, not lost.
+
 ### 10. Check, then unmute the alerts (Enclave 2)
 
 ```
 index=wd2l sourcetype=wd2l:health earliest=-1h type!=health
-| table _time type stream last_seq first_seq count reason
+| table _time type stream last_seq first_seq count reason balanced time_status time_reason fault_status fault_rule fault_detail
 index=enclave1 earliest=-15m | stats count by host
 ```
 
-**You should see:** `stream_end` for the old run, `stream_start` for the new run, `heartbeat_stale` and `heartbeat_restored`.
+**You should see:** `stream_end` for the old run and `stream_start` for the new run, one for each stream. You also see `heartbeat_stale` and `heartbeat_restored`.
+
+`reconcile`, `time_status` and `fault` rows are normal here. `reconcile` shows `balanced` true for the old run. The newest `time_status` and `fault` rows show `ok`. A rule 11 `fault` row needs a check: see [If something goes wrong](#if-something-goes-wrong).
+
 **Stop if:** you see `gap`, `stream_lost`, `stream_missing` or `sender_boot_reset`. Leave the alerts muted and go to [If something goes wrong](#if-something-goes-wrong).
 
 Queued events keep their original `_time`. The Enclave 1 delay is high for the backlog and then falls back. Then turn the three alerts back on.
@@ -192,7 +209,7 @@ Queued events keep their original `_time`. The Enclave 1 delay is high for the b
 ## Check it worked
 
 * Both sides show `active`: `systemctl is-active wd2l-sender wd2l-receiver` on their own hosts.
-* The SIEM shows the four expected records from step 10, and none of the unexpected ones.
+* The SIEM shows the expected records from step 10, and none of the unexpected ones.
 * `index=enclave1 earliest=-15m | stats count by host` shows every expected host.
 * The receiver's journal has no `not confirmed` warning.
 * The sender's `last_seq` climbs and the backlog falls.
@@ -215,8 +232,22 @@ Expect a `stop` and a `start` on each side you restarted, and `state_loaded`. A 
 | `stream_lost` instead of `stream_end` | The sender didn't stop cleanly | Look for `gap` records and ask Enclave 1 to re-send any |
 | `stream_missing` | A sender run started and ended while Enclave 2 wasn't capturing. Example: the log server rebooted with the sender enabled while the receiver was down | Ask Enclave 1 to re-send that window |
 | `sender_boot_reset` | The sender's state file was lost or replaced | Nothing is lost by itself. Find out why `/var/lib/wd2l/sender.json` didn't survive, and protect it |
+| `NRestarts` above 0 on the receiver | A start failed and systemd tried again. With `lsetxattr … operation not permitted` on an audit file, it is issue #314 | Read `journalctl -u wd2l-receiver -b`. If it is now `active` and capturing, go on and tell level 2 |
+| A `fault` row with rule 11, "the capture archive isn't being written" | A known false alarm (issue #313), or the capture really isn't writing | Apply the three tests below this table. If one fails, stop, check `wd2l-capture` and call level 2 |
 
 A restart of the receiver alone also shows as a gap. The capture kept running, so a replay fills it.
+
+A rule 11 row is the known false alarm only if all three are true:
+
+* it was raised within a few seconds of the first heartbeat after the receiver's start. In a full stop and start, the new `stream_start` shows when;
+* it cleared by itself within about a minute, so a later `fault` row shows `ok`;
+* the archive then stays current, as this search shows.
+
+```
+index=wd2l sourcetype=wd2l:health type=health component=receiver earliest=-5m | table _time archive_age_s
+```
+
+`archive_age_s` should be under 15 on every row. Run the search again a few minutes later.
 
 ## Call level 2
 
@@ -238,7 +269,7 @@ Send them:
 ## Related
 
 * [Planned downtime: stopping and starting wd2l cleanly](../operations/planned-downtime.md): the full text, with the diagram and the lab proof.
-* [Containers: the sender and receiver under systemd](../deployment/containers.md): the Quadlet units and their stop times (30 s for the sender, 60 s for the receiver).
+* [Containers: the sender and receiver under systemd](../deployment/containers.md): the Quadlet units and their stop times. The sender gets 30 s and the receiver 60 s.
 * [The state of health dashboard](../operations/state-of-health.md#reading-it): what each tile means during a stop.
 * [Operations: replay](../operations/operations.md#replay-from-the-capture-archive) and [re-sending from Enclave 1](../operations/operations.md#re-sending-from-enclave-1).
 * [Design: failure modes and recovery](../design/12-failure-modes-and-recovery.md).
