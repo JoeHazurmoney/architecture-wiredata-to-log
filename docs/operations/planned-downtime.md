@@ -103,7 +103,9 @@ index=wd2l sourcetype=wd2l:health earliest=-15m type IN (stream_end, gap)
 | table _time type stream last_seq first_seq count reason sender.shutdown_unread_bytes
 ```
 
-One `stream_end` with the `last_seq` from step 2, and no `gap`.
+One `stream_end` for each stream, and no `gap`. With the shipped settings there are two streams:
+your events, and the sender's own audit and health records. One of the rows has the `last_seq` from
+step 2.
 
 **4. Enclave 2: stop the receiver**, and the capture if the host is going down:
 
@@ -125,7 +127,7 @@ Otherwise:
 sudo systemctl start wd2l-capture wd2l-receiver     # wd2l-capture-nic starts with them
 ip -d link show ens256                  # UP, PROMISC, NOARP, no address
 sudo nft list table netdev wd2l_notx    # the capture NIC's egress drop (kernel 5.16+)
-ls -lt /var/lib/wd2l/pcap | head -3     # a new capture file
+sudo ls -lt /var/lib/wd2l/pcap | head -3  # a new capture file, if the capture was stopped
 journalctl -u wd2l-receiver -b --no-pager | tail -5
 ```
 
@@ -166,10 +168,10 @@ index=wd2l sourcetype=wd2l:health earliest=-1h type!=health
 index=enclave1 earliest=-15m | stats count by host
 ```
 
-Expected: `stream_end` (old run), `stream_start` (new run), `heartbeat_stale`,
-`heartbeat_restored`. **Not expected:** `gap`, `stream_lost`, `stream_missing`,
-`sender_boot_reset`. Queued events keep their original `_time`, so the Enclave 1 delay is high
-for the backlog and then falls back ([measuring delays](operations.md#measuring-delays)).
+Expected: `stream_end` (old run) and `stream_start` (new run), one for each stream,
+`heartbeat_stale` and `heartbeat_restored`. **Not expected:** `gap`, `stream_lost`,
+`stream_missing`, `sender_boot_reset`. Queued events keep their original `_time`, so the Enclave 1
+delay is high for the backlog and then falls back ([measuring delays](operations.md#measuring-delays)).
 
 For auditors (the `wd2l_auditor` role is needed):
 

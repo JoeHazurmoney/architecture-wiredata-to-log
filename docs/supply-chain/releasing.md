@@ -356,7 +356,8 @@ names as served.
 * cosign itself: `registry.access.redhat.com/hi/cosign` saved with `podman save`, or the binary
   from your approved software source;
 * for `verify-release`, `git` from the host's own repositories. A minimal install has none;
-  `git-core` is enough (one package).
+  `git-core` is enough (one package);
+* for the commands below on a container host, `jq` and `skopeo` from the same repositories.
 
 **cosign from the saved image.** Load it, then put a `cosign` script on your `PATH`. It runs
 with no network and mounts the current directory at its own path, so run it from the directory
