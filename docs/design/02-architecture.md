@@ -201,7 +201,7 @@ Page [12](12-failure-modes-and-recovery.md) covers what happens when any of thes
 - 5,001 events, including multi-KB Windows XML, non-ASCII and multi-line text, arrived byte for byte. A 300 KB event arrived cut down and flagged.
 - A receiver stopped for 2 seconds: the archive replay delivered exactly the missing events, with no duplicates. A receiver killed mid-run: nothing lost, and some duplicates, as designed.
 - The planned-downtime order gave two linked sender runs, no unread input, no gaps and nothing to replay.
-- CI runs these on every change, and again from the container image. The test hosts ran signed releases with rsyslog and Splunk.
+- CI runs these on every change, and again from the container image. The test hosts ran signed releases with rsyslog and Splunk. Events from a Linux host and a Windows host also crossed by way of an aggregator and rsyslog, and kept their own host names.
 - Not tested: a physical tap, switch and fiber, and a retention server.
 
 ## Where the detail lives

@@ -156,6 +156,8 @@ The file output (`--out-dir`, writing `events.jsonl` and `health.jsonl`) exists 
 
 The lab runs the receiver against a stand-in HEC server (`lab/fake_siem.py`). The `--fault siem-down` run stops it mid-transfer and checks that the receiver names rule 10, segment `e2-siem`, amber. The unit tests in `tests/test_hec.py` cover the event shape and the indexed fields. They also cover an outage that spools and then drains, and a 400 that rejects only the bad events. Further tests cover queue overflow, the audit index rules, a malformed reply and an unexpected thread error. The release notes for 1.4.0 record that 1.4.0rc1 ran on the test hosts with a clean soak.
 
+On the test hosts, a marked line from a Linux host and an event from a Windows host crossed through an aggregator, rsyslog and wd2l. Each reached the SIEM with its own `host`, `source`, `sourcetype` and time, and matched its direct copy exactly.
+
 Not tested: HEC acknowledgment, a SIEM other than Splunk, and a pipeline in front of the SIEM.
 
 ## Where the detail lives
