@@ -759,3 +759,15 @@ def test_the_image_name_and_the_urls_agree_everywhere():
     assert atts == {manifest.ATT}
     mirror = "quay.io/hummingbird/${name#registry.access.redhat.com/hi/}"
     assert mirror in texts["image.yml"] and mirror in texts["publish.yml"]
+
+
+def test_each_base_record_is_mirrored_from_the_registry_that_serves_it():
+    # quay.io/hummingbird stopped serving the .sig tags, and the v1.4.1rc1 run failed in publish
+    # before it signed anything (#305). The signature comes from the pull registry; the
+    # provenance and SBOM stay on the mirror, where base-verify and the base record read them.
+    body = open(os.path.join(WORKFLOWS, "publish.yml"), encoding="utf-8").read()
+    step = body[body.index("name: Mirror the base images"):body.index("name: Sign and attest the index")]
+    assert 'for s in att sbom; do' in step
+    assert 'O "$quay:sha256-${d#sha256:}.$s" "$BASE_MIRROR:sha256-${d#sha256:}.$s"' in step
+    assert 'O "$name:sha256-${d#sha256:}.sig" "$BASE_MIRROR:sha256-${d#sha256:}.sig"' in step
+    assert "$quay:sha256-${d#sha256:}.sig" not in step and "att sbom sig" not in step
