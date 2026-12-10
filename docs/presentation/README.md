@@ -4,11 +4,11 @@ This folder builds a 30-minute show-and-tell deck. It tells one story: how one l
 
 The deck is for an engineering team. It sells the idea, not the detail: every event is delivered, or reported lost by number.
 
-The deck has 32 slides:
+The deck has 34 slides:
 
 - Slides 1 to 20 are the core talk, in four acts: why, how it works, follow one event, why it matters.
 - Slide 21 is a divider.
-- Slides 22 to 32 are the backup slides, B1 to B11. Each one backs up a core slide with proof. B11 is a glossary.
+- Slides 22 to 34 are the backup slides, B1 to B13. Each one backs up a core slide with proof. B11 is a glossary.
 
 Two files come out of the build, and both are kept in Git:
 
@@ -39,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File docs/presentation/render.ps1
 | File | What it holds |
 | --- | --- |
 | `deck/core.py` | The 20 core slides: headlines, bullets, speaker notes, layout. |
-| `deck/backup.py` | The divider and the 11 backup slides. |
+| `deck/backup.py` | The divider and the 13 backup slides. |
 | `deck/diagrams.py` | Every diagram, drawn from native PowerPoint shapes. |
 | `deck/primitives.py` | Shared pieces: bullets, images, terminal cards. |
 | `deck/theme.py` | Colors, fonts, sizes and slide geometry. |
@@ -63,7 +63,7 @@ The cropped images are kept in `img/`, so a rebuild does not need the vault.
 
 `make.sh all` runs the tests after the build. They fail if a rule breaks.
 
-- There are exactly 20 core slides, then a divider, then 11 backup slides.
+- There are exactly 20 core slides, then a divider, then 13 backup slides.
 - A headline has 12 words or fewer. A slide has 5 bullets or fewer, and each bullet has 9 words or fewer.
 - Body text is at least 14 pt. Captions and terminal text are at least 12 pt.
 - Every core slide has a visual: an image, a diagram or a terminal card.
@@ -78,11 +78,14 @@ The cropped images are kept in `img/`, so a rebuild does not need the vault.
 
 ## Facts the deck uses
 
-Every number and every screen comes from a real lab run on 2026-12-08 (UTC). Nothing is mocked up, except slide 6, which is marked as an illustration.
+Every number and every screen comes from a real lab run. Nothing is mocked up, except slide 6, which is marked as an illustration. The runs are from 2026-12-08 (UTC), apart from slides B12 and B13.
+
+Slides B12 and B13 come from a lab run captured on 2026-12-10. The screen on B13 shows times in the SIEM user's own time zone, not UTC.
 
 - **The followed event** was typed on the lab's log server and searched for in the lab's SIEM. It is event 1685 of stream `121bed284fe32dbb`. It crossed the link in 5 ms.
 - **The software lab runs** are `lab/run-lab.sh` with no options, with `--loss 1`, with `--receiver-outage`, with `--fault tap-down` and with `--files`. [Running the lab](../running-the-lab.md) explains each one.
 - **The packet layout and sizes** come from [the interface description](../interface-description.md).
+- **The path through an aggregator** (slides B12 and B13) is the setup in [the log server guide](../deployment/log-server.md#an-aggregator-in-front-of-rsyslog). The source hosts were a Windows PC, `homepc`, and a Linux VM, `wd2l-recv`.
 - **The six steps to production** follow [the architecture](../architecture.md) and [the network guide](../deployment/network.md).
 
 The lab uses a virtual switch in place of a real tap and fiber. The deck says so on slides 4 and 12.
