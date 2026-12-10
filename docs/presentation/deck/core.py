@@ -344,12 +344,15 @@ def slide_10(prs) -> None:
     notes = """
 Stop three is frame. The sender packs the event into a packet that can check itself.
 
-Read the strip from left to right. First come four letters, WD2L, so the receiver knows this packet is ours.
-Then the version and the type. Then the stream name and the number, 1685.
-Next is the piece count. A big event is split into numbered pieces, but ours is small, so it is one of one.
+Read the strip left to right. First come four fixed letters, WD2L. The receiver drops any packet without them.
+Then the version and the type. The version lets the format change later without confusion.
+The type says if this is an event or a heartbeat, a "still here" packet.
+Then the stream and the number, 1685. The stream is a random name for one sender run.
+After a restart there is a new stream, and numbering starts again.
+Next is the piece count. Big events are split into pieces. Ours is small, so it is one of one.
 
 The amber fields are the two checks. SHA-256 is a fingerprint of the whole event.
-CRC-32 is a quick check of this one packet. If a single bit changes on the way, one of them will not match.
+CRC-32 is a quick check of this one packet. If one bit changes on the way, a check will fail.
 
 All of this wrapping is 68 bytes. One normal packet can carry about 1,400 bytes of event.
 
