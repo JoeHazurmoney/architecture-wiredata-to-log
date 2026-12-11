@@ -22,7 +22,8 @@ same index. Audit records are in `index=wd2l_audit`, readable only by the audito
 | `gaps_forgotten` | A stream passed 100,000 open gap ranges: its oldest are no longer tracked, and a replay can't fill them. Once per stream | `stream`, `forgotten_gap_events`, `max_gap_ranges` |
 | `fault` | The fault status, segment or rule changed | `fault_status`, `fault_segment`, `fault_rule`, `fault_detail`, `segments`, `previous_*` |
 | `time_status` | The time check changed | `time_status` (`ok` or `alarm`), `time_reason` |
-| `reconcile` | A comparison of what the sender numbered with what the receiver delivered, up to a cut | `stream`, `cut`, `balanced`, `gaps_open`, `gaps_forgotten`, `events_delivered` |
+| `reconcile` | A comparison of what the sender numbered with what the receiver delivered, up to a cut | `stream`, `cut`, `balanced`, `gaps_open`, `gaps_forgotten`, `events_delivered`, `gaps_accepted`, `all_gaps_accepted` |
+| `loss_accepted` | An operator [accepted a permanent loss](#accepting-a-permanent-loss) | `stream`, `ranges`, `count`, `reason`, `actor`, `operator_self_declared` |
 | `health` | Every 60 s | The counters below |
 
 Every record carries `host`, `enclave`, `component` and `version`. Records about the records stream
@@ -31,7 +32,8 @@ carry `records: true`. The `health` counters, cumulative since the receiver star
 | Field | Meaning | Healthy |
 |---|---|---|
 | `events_delivered` | Events handed to the SIEM (or file) | growing |
-| `gap_events` / `open_gap_events` | Events declared lost / still missing (includes earlier runs) | 0 |
+| `gap_events` / `open_gap_events` | Events declared lost / still missing and not accepted (includes earlier runs) | 0 |
+| `accepted_gap_events` | Missing events an operator [accepted as lost](#accepting-a-permanent-loss), in streams still tracked | any |
 | `forgotten_gap_events` | Missing events no longer tracked: a stream keeps at most 100,000 open gap ranges, and drops the oldest past that | 0 |
 | `uncommitted_at_start` | Events the last run handed over but didn't see confirmed before it stopped | 0 |
 | `output_dropped` | Events the output gave up on (queue or spool full) | 0 |
@@ -48,11 +50,11 @@ carry `records: true`. The `health` counters, cumulative since the receiver star
 | `fault_*`, `seg_*` | The receiver's verdict, and each segment's colour | `ok` (`unknown` while unseen) |
 | `time_status`, `time_reason`, `time_quality` | The time check and chrony's numbers | `ok`; synced, stratum 3 |
 | `audit_ok`, `audit_n`, `audit_hash`, `audit_verify` | This host's audit trail | `true`, growing, a hash, `ok` (empty until the first check) |
-| `reconcile_unbalanced` | Sender runs whose last comparison didn't balance | 0 |
+| `reconcile_unbalanced` / `reconcile_accepted` | Sender runs whose last comparison didn't balance and aren't explained by accepted loss / are | 0 / any |
 | `packet_age_s`, `frame_age_s` | Since any packet, and any wd2l frame, arrived | under ~1 s |
 | `nic_*`, `archive_*`, `cpu_pct`, `rss_mb` | The capture NIC, the newest pcap file, the receiver process | carrier true; archive age under an hour |
 | `state_save_failed` | The state file can't be written (disk full, or `/var/lib/wd2l` read-only). Receiving goes on and the save is retried each second | false |
-| `streams`, `retired_streams` | Per sender run, with `open_gap_events` and `forgotten_gap_events`; finished runs with nothing open retire after `--stream-retention` (7 days) | |
+| `streams`, `retired_streams` | Per sender run, with `open_gap_events`, `accepted_gap_events` and `forgotten_gap_events`; finished runs with nothing open retire after `--stream-retention` (7 days) | |
 
 ### Gap reasons
 
@@ -108,6 +110,8 @@ on 127.0.0.1:323: as a normal user on the host, `chronyc -h 127.0.0.1 tracking` 
    arrived, and a replay won't help: [re-send from Enclave 1](#re-sending-from-enclave-1).
 5. **Isolated single-event gaps with a live heartbeat** are loss on the path: check the optics and
    the error counters on the log server's NIC, the tap ports and the receiver's NIC.
+6. **Can't be filled?** Neither the archive nor a re-send under the old numbers will close it.
+   Once the loss is approved, [accept it](#accepting-a-permanent-loss).
 
 ## Alert: reconciliation not balanced
 
@@ -115,12 +119,14 @@ The sender's heartbeats carry a hash of every event it numbered, up to a cut; th
 the same hash of what it delivered ([how](../design/audit-and-health.md#7-reconciliation)). The alert fires
 when a stream has had no balanced `type=reconcile` record for an hour **and** its latest record
 has no open gaps, and none dropped past the cap (`gaps_forgotten`). A stream with gaps is
-"WD2L - Events lost in transfer"'s job.
+"WD2L - Events lost in transfer"'s job. A stream whose every gap is accepted
+(`all_gaps_accepted`) doesn't fire it either.
 
 1. **Open gaps** explain an unbalanced stream. A replay of the capture archive brings events back
    under their old numbers, and the stream balances at the next cut. A re-send from Enclave 1
    brings them back under new numbers in the current run, so the old stream stays unbalanced for
-   good: expected, and this alert stays quiet for it.
+   good: expected, and this alert stays quiet for it. Then
+   [accept the loss](#accepting-a-permanent-loss), so the dashboard can show new faults.
 2. **No open gaps** isn't normal: events were counted on one side and not the other, or changed
    on the way. Compare the audit reports. The receiver's files hold only Enclave 2's side; a SIEM
    export of `index=wd2l_audit` holds both:
@@ -207,6 +213,7 @@ by `--stream`, `--segment`, `--component` and `--host`):
 
 ```bash
 wd2l-audit-report reconcile --export siem-export.json --since 2026-10-05 --until 2026-10-06
+wd2l-audit-report accepted --dir /var/log/wd2l      # every loss accepted by hand
 wd2l-audit-report events --dir /var/log/wd2l --event config_changed --since 2026-10-01
 ```
 
@@ -216,6 +223,34 @@ from your own session, not with `systemctl kill` (then systemd is the sender):
 ```bash
 sudo kill -USR1 "$(systemctl show -p MainPID --value wd2l-receiver)"     # or wd2l-sender
 ```
+
+## Accepting a permanent loss
+
+Some gaps can never be filled: the packets never reached the capture NIC, and re-sent events get
+new numbers. The old stream then never balances, and its gaps stay open. An operator can record
+that this loss is accepted. The steps are in the runbook [Accept a loss](../runbooks/accept-a-loss.md).
+
+```bash
+sudo wd2l-receiver accept-loss --stream <16-hex id> --reason "<ticket and why>" \
+    --range 120-228 --operator Joe
+sudo podman exec wd2l-receiver wd2l-receiver accept-loss --stream <id> --reason "<why>"   # container
+```
+
+Without `--range` it accepts every open gap in the stream. `--range` can be repeated.
+
+* **How it works.** There is no control socket. The command writes a request file in
+  `/var/lib/wd2l/requests` (beside `--state`), and the running receiver answers within a few
+  seconds. The directory is 0700, so only the receiver's user and root can ask: the same rights
+  as stopping the service.
+* **What changes.** The events move from `open_gap_events` to `accepted_gap_events`. The stream's
+  `reconcile` record stays `balanced` false and gets `all_gaps_accepted` true. The dashboard
+  counts it apart, and the stream retires after `--stream-retention` like a finished one.
+* **What doesn't.** Nothing is deleted, and the `gap` records stay. A new gap on the same stream
+  is open. A replay that brings an accepted event back still delivers it, until the stream
+  retires. A stream that doesn't balance and has no gap can't be accepted, and never retires.
+* **The record.** A `loss_accepted` audit record names who asked (the request file's owner), the
+  ranges, the count and the reason. `operator_self_declared` is only what was typed. A refused
+  request is recorded too, with outcome `failure`.
 
 ## Replay from the capture archive
 
@@ -262,6 +297,7 @@ never arrived) must be sent again from Enclave 1, from the log retention server'
 3. **Check in Enclave 2.** The events arrive as new events with new numbers. Ones that had already
    arrived land twice: `| dedup host source _time _raw`. The old stream never balances again;
    the `gap` records and the re-sent events are the record of what happened.
+4. **Accept the old gap** once the events are there ([how](#accepting-a-permanent-loss)).
 
 ## Measuring delays
 

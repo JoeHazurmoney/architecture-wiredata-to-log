@@ -3,6 +3,7 @@
 
     wd2l-audit-report verify    --dir DIR | --export FILE...    check the hash chain
     wd2l-audit-report reconcile --dir DIR... | --export FILE...  reconciliation per day and stream
+    wd2l-audit-report accepted  --dir DIR... | --export FILE...  every loss accepted by hand
     wd2l-audit-report events    --dir DIR... | --export FILE...  the records, filtered
 
 --dir reads audit files (the official copy). --export reads a SIEM export: JSON lines that are
@@ -24,7 +25,9 @@ from .audit import GENESIS, audit_files, dir_problem, record_hash, split_lines, 
 
 RECONCILE_COLUMNS = ("day", "stream", "sender_cut", "events_in", "events_sent", "sender_hash",
                      "receiver_cut", "events_delivered", "gaps_open", "gaps_filled",
-                     "receiver_hash", "balanced")
+                     "gaps_accepted", "all_gaps_accepted", "receiver_hash", "balanced")
+ACCEPTED_COLUMNS = ("ts", "host", "stream", "count", "ranges", "actor", "operator_self_declared",
+                    "login_auid_reported", "reason", "forgotten_accepted", "part", "parts", "n")
 EVENT_COLUMNS = ("ts", "host", "enclave", "component", "segment", "event", "outcome", "actor",
                  "stream", "seq_first", "seq_last", "n")
 
@@ -159,6 +162,8 @@ def reconcile_rows(records: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
         else:
             row.update(receiver_cut=r.get("cut"), events_delivered=r.get("events_delivered"),
                        gaps_open=r.get("gaps_open"), gaps_filled=r.get("gaps_filled"),
+                       gaps_accepted=r.get("gaps_accepted"),
+                       all_gaps_accepted=r.get("all_gaps_accepted"),
                        receiver_hash=r.get("receiver_hash"), balanced=r.get("balanced"))
             row.setdefault("sender_hash", r.get("sender_hash"))
     return [{c: rows[k].get(c) for c in RECONCILE_COLUMNS} for k in sorted(rows, key=str)]
@@ -187,6 +192,20 @@ def filter_events(records: Iterable[Dict[str, Any]], since: Optional[str] = None
     return sorted(out, key=sort_key)
 
 
+def accepted_rows(records: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Every acceptance (wd2l-receiver accept-loss), as filtered; refused requests are not."""
+    return [{c: r.get(c) for c in ACCEPTED_COLUMNS} for r in records
+            if r.get("event") == "loss_accepted" and r.get("outcome") == "success"]
+
+
+def _ranges_text(ranges: Any) -> str:
+    """[[3, 3], [7, 9]] -> "3-3 7-9". An export is untrusted: anything else is written as JSON."""
+    try:
+        return " ".join("%d-%d" % (a, b) for a, b in ranges)
+    except (TypeError, ValueError):
+        return json.dumps(ranges)
+
+
 def _csv(rows: List[Dict[str, Any]], columns: Sequence[str]) -> str:
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=list(columns), extrasaction="ignore", lineterminator="\n")
@@ -208,7 +227,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p = argparse.ArgumentParser(prog="wd2l-audit-report", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd")
-    cmds = {name: sub.add_parser(name) for name in ("verify", "reconcile", "events")}
+    cmds = {name: sub.add_parser(name)
+            for name in ("verify", "reconcile", "events", "accepted")}
     for sp in cmds.values():
         sp.add_argument("--dir", action="append", default=[], help="audit directory (repeatable)")
         sp.add_argument("--export", nargs="+", default=[], help="SIEM export files (JSON lines)")
@@ -217,7 +237,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     cmds["verify"].add_argument("--upto-hash", help="... and record --upto must have this hash")
     cmds["verify"].add_argument("--complete", action="store_true",
                                 help="with --export: records missing from the export fail")
-    for name in ("reconcile", "events"):
+    for name in ("reconcile", "events", "accepted"):
         cmds[name].add_argument("--since", help="UTC, e.g. 2026-10-05 or 2026-10-05T14:00")
         cmds[name].add_argument("--until")
     ev = cmds["events"]
@@ -275,7 +295,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print("nothing to verify", file=sys.stderr)
         return 1 if bad else 0
 
-    # Check directories exist and can be read, for reconcile/events
+    # Check directories exist and can be read, for reconcile/events/accepted
     for d in a.dir:
         why = dir_problem(d)
         if why:
@@ -292,11 +312,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if skipped:
             print("skipped %d unreadable lines" % len(skipped), file=sys.stderr)
         return 0
-    rows = filter_events(recs, a.since, a.until, a.stream, a.event, a.segment, a.component, a.host)
-    if a.format == "json":
-        print(json.dumps(rows))
+    if a.cmd == "accepted":
+        rows = accepted_rows(filter_events(recs, a.since, a.until, events=["loss_accepted"]))
+        print(json.dumps(rows) if a.format == "json" else
+              _csv([dict(r, ranges=_ranges_text(r["ranges"])) for r in rows], ACCEPTED_COLUMNS),
+              end="\n" if a.format == "json" else "")
     else:
-        print(_csv([_event_row(r) for r in rows], EVENT_COLUMNS + ("details",)), end="")
+        rows = filter_events(recs, a.since, a.until, a.stream, a.event, a.segment, a.component,
+                             a.host)
+        if a.format == "json":
+            print(json.dumps(rows))
+        else:
+            print(_csv([_event_row(r) for r in rows], EVENT_COLUMNS + ("details",)), end="")
     if skipped:
         print("skipped %d unreadable lines" % len(skipped), file=sys.stderr)
     return 0

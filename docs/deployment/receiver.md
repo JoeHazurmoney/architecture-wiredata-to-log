@@ -113,7 +113,7 @@ It runs as `wd2l` with only `CAP_NET_RAW`. Options (`python3 -m wd2l.receiver --
 | `--health-interval` | `60` s | Summary record interval |
 | `--max-event`, `--max-buffer` | 256 KB, 64 MB | Input caps |
 | `--hec-queue` | `100000` | Events held in memory for the SIEM. Overflow is reported as `reason=output_dropped` gaps (replay recovers them) |
-| `--stream-retention` | 7 days | How long finished sender runs with nothing open stay fully tracked. Keep it at least as long as the pcap archive |
+| `--stream-retention` | 7 days | How long finished sender runs with nothing open stay fully tracked (accepted gaps are not open). Keep it at least as long as the pcap archive |
 | `--audit-dir` | none | `receiver.env` uses `/var/log/wd2l`. Hash-chained audit records, see [the audit design](../design/audit-and-health.md) and **Audit files** below |
 | `--audit-min-free-mb` | `256` | Free space the audit directory must keep. Below it, nothing more goes in the audit files: records are still forwarded, counted as missed, and `audit_ok` is false until there is space again |
 | `--hec-audit-token-file` | none | Token for the audit index. `receiver.env` uses `/etc/wd2l/hec-audit.token`. Required when `--audit-dir` and `--hec-url` are both given; if the site uses one token for both, name the `--hec-token-file` file again. Without it, Enclave 1's audit records go to `--out-dir` only, or are dropped and counted (`records_unrouted`) with no `--out-dir`; a warning at start says which |
@@ -130,6 +130,13 @@ It runs as `wd2l` with only `CAP_NET_RAW`. Options (`python3 -m wd2l.receiver --
 | `--log-format` | text | `receiver.env` uses `json`: one JSON object per log line |
 | `--verbose`, `-v` | off | Debug logging from the start. `SIGUSR1` switches it on and off while running ([operations.md](../operations/operations.md)) |
 | `--no-rx-time` | stamping on | Stop stamping each event's arrival time (`wd2l_rx_time`). Leave it on: it's how delays are measured ([operations.md](../operations/operations.md#measuring-delays)) |
+
+### Accepting a permanent loss
+
+`wd2l-receiver accept-loss` records that a stream's gap can never be filled
+([runbook](../runbooks/accept-a-loss.md)). At start the receiver makes `requests/` (0700) beside
+its `--state` file, and the command leaves its request there. Run it with `sudo`, or as `wd2l`.
+Its `--state` defaults to `/var/lib/wd2l/state.json`: name yours if `receiver.env` uses another.
 
 ### Audit files
 

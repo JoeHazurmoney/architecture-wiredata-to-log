@@ -232,11 +232,13 @@ index=wd2l sourcetype=wd2l:health type=reconcile earliest=-3h
 **You should see:** `open_gap_events` 0 for gaps a replay filled, and `balanced` true for those streams at the next cut.
 **Stop if** a stream stays unbalanced after a replay. Go to [If something goes wrong](#if-something-goes-wrong).
 
+A gap left after steps 6 and 7 is permanent. When the loss is approved, record it with [Accept a loss](accept-a-loss.md).
+
 ## Check it worked
 
 - `systemctl is-active wd2l-receiver wd2l-capture` says `active` on the receiver host. `systemctl is-active wd2l-sender wd2l-egress-nic` says `active` on the log server.
 - The latest `type=health` record has `heartbeat_age_s` near 1 or less, `fault_status` `ok`, and `time_status` `ok`.
-- `open_gap_events` is 0, or each gap left is one you sent to Enclave 1 for a re-send.
+- `open_gap_events` is 0, or each gap left is one you sent to Enclave 1 for a re-send. Accept those once the events arrive.
 - A new file appears in `/var/lib/wd2l/pcap` each hour (`archive_age_s` under an hour).
 - The Enclave 1 count recovers: `index=enclave1 earliest=-15m | stats count by host`.
 
@@ -246,7 +248,7 @@ index=wd2l sourcetype=wd2l:health type=reconcile earliest=-3h
 |---|---|---|
 | Receiver starts, then stops with `state file … is unreadable` | The state file is damaged | Do not move or delete it. Go to Call level 2 |
 | `stream_missing` or many gaps right after the sender started | The sender ran while nothing captured | Step 7 |
-| Stream stays unbalanced after a replay | The events came from a re-send, so they have new numbers | Expected. The old stream never balances again. Issue #259 keeps the Reconciliation and Open gap events tiles red until it is fixed |
+| Stream stays unbalanced after a replay | The events came from a re-send, so they have new numbers | Expected. The old stream never balances again. Check the events arrived, then [Accept a loss](accept-a-loss.md) |
 | Unbalanced and no open gaps | Events counted on one side only, or changed on the way | This is not normal. Go to Call level 2. See [reconciliation not balanced](../operations/operations.md#alert-reconciliation-not-balanced) |
 | `sender_boot_reset` | The sender's state file was lost | Nothing is lost by itself. Ask why the file was lost |
 | Replay summary still shows `open_gap_events` above 0 | Those packets never reached the capture NIC | Step 7 |
@@ -276,4 +278,4 @@ Send them:
 
 - Design: [Failure modes and recovery](../design/12-failure-modes-and-recovery.md) and [Loss detection and reconciliation](../design/06-loss-detection-and-reconciliation.md).
 - Detail: [Operations](../operations/operations.md) (health records, gap reasons), [Planned downtime](../operations/planned-downtime.md) ("If something went wrong"), [Audit and health](../design/audit-and-health.md#10-where-is-the-fault-the-rules) (the fault rules).
-- Neighbours: [Replay a time window](replay-a-time-window.md); [Stop, start and restart the sender and receiver](stop-start-and-restart.md); [Free disk space](free-disk-space.md); [Fix a time sync fault](fix-a-time-sync-fault.md); [Daily health check](daily-health-check.md).
+- Neighbours: [Replay a time window](replay-a-time-window.md); [Accept a loss](accept-a-loss.md); [Stop, start and restart the sender and receiver](stop-start-and-restart.md); [Free disk space](free-disk-space.md); [Fix a time sync fault](fix-a-time-sync-fault.md); [Daily health check](daily-health-check.md).

@@ -145,9 +145,9 @@ says.
    period. *Until decided:* 1 year throughout (the seal timer deletes files after 366 days; the
    example keeps `wd2l_audit` 366 days).
 7. **Permanent gaps.** Events lost before capture can only be re-sent from Enclave 1, under new
-   numbers, so the old stream never balances again, and past such a gap its set hash can't show
-   a later event that was changed but still valid. Two ways to close this: an operator action that
-   accepts a gap, written as an audit record naming the actor; or set hashes per block of sequence
-   numbers, so the blocks after a permanent gap can still be checked. *Until decided:* the stream
-   stays red on the dashboard, the `gap` records and the re-send are the evidence, and the
-   reconciliation alert stays quiet for it.
+   numbers, so the old stream never balances again. An operator can accept such a gap, which is
+   written as an audit record naming the actor
+   ([how](../operations/operations.md#accepting-a-permanent-loss)). What stays open: past such a
+   gap, the set hash can't show a later event that was changed but still valid. Set hashes per
+   block of sequence numbers would close that. Decide too who may accept a loss. *Until decided:*
+   anyone with `sudo` on the receiver host, with the `gap` records and the re-send as evidence.

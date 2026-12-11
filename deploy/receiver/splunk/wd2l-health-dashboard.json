@@ -114,7 +114,7 @@
       "type": "ds.search",
       "name": "ds_reconcile",
       "options": {
-        "query": "index=wd2l sourcetype=wd2l:health type=reconcile earliest=-25h | stats latest(balanced) as b by stream | stats count as streams count(eval(b=\"true\")) as ok | eval shown=ok.\" of \".streams.\" balanced\", state=if(streams=0,\"UNKNOWN\",if(ok=streams,\"OK\",\"RED\")) | table shown state"
+        "query": "index=wd2l sourcetype=wd2l:health type=reconcile earliest=-25h | stats latest(balanced) as b latest(all_gaps_accepted) as a by stream | eval kind=case(b=\"true\",\"balanced\",a=\"true\",\"accepted\",true(),\"bad\") | stats count as streams count(eval(kind=\"balanced\")) as balanced count(eval(kind=\"accepted\")) as accepted | eval shown=balanced.\" of \".streams.\" balanced\".if(accepted>0,\", \".accepted.\" accepted\",\"\"), state=if(streams=0,\"UNKNOWN\",if(balanced+accepted=streams,\"OK\",\"RED\")) | table shown state"
       }
     },
     "ds_audit": {
@@ -156,7 +156,7 @@
       "type": "ds.search",
       "name": "ds_reconcile_table",
       "options": {
-        "query": "index=wd2l sourcetype=wd2l:health type=reconcile | stats latest(_time) as t latest(cut) as cut latest(balanced) as balanced latest(gaps_open) as open_gaps by stream | sort - t | eval \"last check\"=strftime(t,\"%F %TZ\") | fields - t | head 10"
+        "query": "index=wd2l sourcetype=wd2l:health type=reconcile | stats latest(_time) as t latest(cut) as cut latest(balanced) as balanced latest(gaps_open) as open_gaps latest(gaps_accepted) as accepted_gaps latest(all_gaps_accepted) as all_accepted by stream | sort - t | eval \"last check\"=strftime(t,\"%F %TZ\") | fields - t | head 10"
       }
     },
     "ds_faults": {
@@ -193,7 +193,7 @@
       "type": "ds.search",
       "name": "ds_audit_review",
       "options": {
-        "query": "index=wd2l_audit event IN (start, stop, config_changed, state_reset, replay_run, debug_toggled, audit_failure, audit_verify) | table _time host component event outcome actor reason level | head 50"
+        "query": "index=wd2l_audit event IN (start, stop, config_changed, state_reset, replay_run, debug_toggled, audit_failure, audit_verify, loss_accepted) | table _time host component event outcome actor reason level stream count | head 50"
       }
     }
   },

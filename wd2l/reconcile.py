@@ -83,7 +83,7 @@ class StreamReconciler:
             else:
                 self.above[seq] = digest
 
-    def check(self, lo: int, gaps: Any) -> Optional[Dict[str, Any]]:
+    def check(self, lo: int, gaps: Any, accepted: Any = None) -> Optional[Dict[str, Any]]:
         """Compare at the highest cut whose events are all resolved (below `lo`) and durable.
         With no new cut, compare again at the last one if late events were added below it."""
         if not self.enabled:
@@ -103,7 +103,8 @@ class StreamReconciler:
             self.base.add(s, self.above.pop(s))
         self.checked = max(self.checked, seq)
         self.last_cut, self.dirty = cut, False
-        open_below = bool(gaps.r) and gaps.r[0][0] <= seq
+        # An accepted gap (#259) is still a gap: the evidence stays as it is.
+        open_below = any(s.r and s.r[0][0] <= seq for s in (gaps, accepted) if s is not None)
         rh = self.base.hex()
         self.last = {"cut": seq, "sender_hash": sender_hash, "receiver_hash": rh,
                      "balanced": rh == sender_hash and not open_below}

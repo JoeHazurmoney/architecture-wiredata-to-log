@@ -192,7 +192,7 @@ Page [12](12-failure-modes-and-recovery.md) covers what happens when any of thes
 - **One sender, one receiver.** The deployed design has one log server and one link. The receiver accepts only that sender's address and port (`--src-ip`, `--src-port`).
 - **The SIEM is the only consumer.** A second consumer in Enclave 2 would reopen [ADR-0001](../decisions/0001-enclave-2-message-queue.md).
 - **The spool size is fixed in code** at 10 GiB. A `--spool-max` option is an open action item in ADR-0001.
-- **Re-sent events never rebalance the old stream.** How to close such a permanent gap is open item 7 in the [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners).
+- **Re-sent events never rebalance the old stream.** An operator can [accept such a permanent gap](06-loss-detection-and-reconciliation.md#accepting-a-permanent-gap).
 - **The retention server is designed, not built.**
 
 ## What the lab proved

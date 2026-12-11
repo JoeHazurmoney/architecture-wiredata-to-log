@@ -170,6 +170,17 @@ host's wd2l rules:
 -a always,exit -F arch=b32 -F path=/usr/bin/podman -F perm=x -k wd2l-podman
 ```
 
+## Accept a permanent loss
+
+Run the command inside the running receiver ([runbook](../runbooks/accept-a-loss.md)):
+
+```bash
+sudo podman exec wd2l-receiver wd2l-receiver accept-loss --stream <id> --reason "<why>"
+```
+
+It writes to `/var/lib/wd2l/requests`, which the container already mounts. Don't add
+`--user 0`: the container drops the capability root would need to write there.
+
 ## Replay from the archive
 
 Stop the live receiver first (`sudo systemctl stop wd2l-receiver`), then:

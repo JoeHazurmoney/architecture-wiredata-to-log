@@ -142,7 +142,7 @@ With `--state` (deployed: `/var/lib/wd2l/state.json`), the receiver keeps everyt
 
 | Part | What it holds | Why |
 |---|---|---|
-| Per stream | The settled point, numbers seen above it, the highest known number, open gap ranges, the latest heartbeat, the restart count, reconciliation progress | So a restart picks up where it left off, with no false gaps. |
+| Per stream | The settled point, numbers seen above it, the highest known number, open gap ranges, [accepted ranges](06-loss-detection-and-reconciliation.md#accepting-a-permanent-gap), the latest heartbeat, the restart count, reconciliation progress | So a restart picks up where it left off, with no false gaps. |
 | Per stream, `uncommitted` | Numbers handed to the output but not yet confirmed | So a crash reports them as gaps, and a replay can fill them. |
 | Retired streams | Up to 10,000 finished streams: the id, the last number, whether it ended cleanly | So an old archive replay drops their copies as duplicates. |
 | `last_boot` | The sender's latest restart count | So a missed run or a reset count shows. |
@@ -155,6 +155,15 @@ With `--state` (deployed: `/var/lib/wd2l/state.json`), the receiver keeps everyt
 **If it can't be read at start,** the receiver refuses to start, and says to move the file aside. It records `state_reset`. Starting over silently would forget open gaps and report history as missing.
 
 **At start with good state,** everything the last run left open is reported now, before any new input: unconfirmed events and holes still open. Their reason is `receiver_restart`. The log warns how many events were "handed to the output but not confirmed before the last stop".
+
+## Operator requests
+
+`wd2l-receiver accept-loss` records that a gap is permanent. The command can't reach the running receiver over the network, and there is no control socket. It writes one small file into `requests/` beside the state file.
+
+- **Who may ask.** The directory is 0700. Only the receiver's user and root can write there, so asking takes the same rights as stopping the service.
+- **How it is applied.** The receiver looks about once a second. It checks the owner and the content, saves the state, then answers in a result file and removes the request.
+- **A bad request** is refused, recorded as a failed `loss_accepted`, and removed. It doesn't stop the receiver.
+- **A replay** doesn't read requests.
 
 ## Replay from the archive
 
@@ -183,7 +192,7 @@ Page [06](06-loss-detection-and-reconciliation.md) explains how a replay closes 
 | `--fault-interval`, `--fault-window` | 5 s, 60 s | Fault location, and the window for "new" counter growth (live only) |
 | Probes | every 5 s | Read the capture NIC, the archive and the process |
 | Reconciliation | every 1 s | Compare set hashes at ready cuts. Records go out hourly and at stream end. |
-| `--stream-retention` | 7 days | Finished, fully settled streams then retire. Keep it at least as long as the archive. |
+| `--stream-retention` | 7 days | Finished, fully settled streams then retire. Accepted gaps count as settled. A stream that doesn't balance and has no gap never retires. Keep it at least as long as the archive. |
 
 Live timers use a steady clock: wall time at start plus monotonic time since. A clock step from NTP or a person can't make a timer fire early or stall. Records still carry wall-clock times.
 

@@ -172,7 +172,7 @@ index=wd2l sourcetype=wd2l:health type=reconcile earliest=-3h
 ```
 
 - After path A, `open_gap_events` for the filled gaps is 0, and the stream shows `balanced` true at the next cut. A replay brings events back under their old numbers.
-- After path B, the old stream stays unbalanced for good. This is expected. The `gap` records and the re-sent events are the record of what happened. Issue #259 keeps the Reconciliation and Open gap events tiles red for a stream with a permanent gap.
+- After path B, the old stream stays unbalanced for good. This is expected. The `gap` records and the re-sent events are the record of what happened. When the loss is approved, record it with [Accept a loss](accept-a-loss.md).
 - `systemctl is-active wd2l-receiver wd2l-capture` says `active`.
 
 ## If something goes wrong
@@ -184,7 +184,7 @@ index=wd2l sourcetype=wd2l:health type=reconcile earliest=-3h
 | `open_gap_events` still above 0 after path A | Those packets never reached the capture NIC | Path B |
 | A replay of old files fails because a file is gone | The prune timer deleted it after 7 days | Path B |
 | Replay sends events that were already in the SIEM | A crash left events unconfirmed | Expected. Use the `dedup` in the table |
-| Stream stays unbalanced after path B | The events came back with new numbers | Expected. See the note on #259 above |
+| Stream stays unbalanced after path B | The events came back with new numbers | Expected. [Accept a loss](accept-a-loss.md) turns the tiles green |
 | Unbalanced with no open gaps | Events counted on one side only, or changed on the way | Not normal. Call level 2. See [reconciliation not balanced](../operations/operations.md#alert-reconciliation-not-balanced) |
 | `gaps_forgotten` record | A stream passed 100,000 open gap ranges. A replay can't fill the oldest | Path B. Call level 2 |
 
@@ -210,4 +210,4 @@ Send them:
 - Design: [Loss detection and reconciliation](../design/06-loss-detection-and-reconciliation.md) and [Failure modes and recovery](../design/12-failure-modes-and-recovery.md).
 - Detail: [Operations, replay from the capture archive](../operations/operations.md#replay-from-the-capture-archive); [Operations, re-sending from Enclave 1](../operations/operations.md#re-sending-from-enclave-1); [Containers, replay from the archive](../deployment/containers.md#replay-from-the-archive).
 - Detail in Enclave 1: [Retention server, replay a time window](../deployment/retention-server.md#5-replay-a-time-window); [Log server, aggregator](../deployment/log-server.md#5-log-aggregator).
-- Neighbours: [Recover from an unplanned outage](recover-from-an-unplanned-outage.md), [Free disk space](free-disk-space.md), [Stop, start and restart the sender and receiver](stop-start-and-restart.md).
+- Neighbours: [Accept a loss](accept-a-loss.md), [Recover from an unplanned outage](recover-from-an-unplanned-outage.md), [Free disk space](free-disk-space.md), [Stop, start and restart the sender and receiver](stop-start-and-restart.md).

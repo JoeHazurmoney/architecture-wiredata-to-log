@@ -81,3 +81,15 @@ def test_single_values_colour_every_state_their_source_can_emit():
     for vid, states in expected.items():
         matches = {m["match"] for m in viz[vid]["context"]["statusColors"]}
         assert states <= matches, (vid, sorted(states - matches))
+
+
+def test_an_accepted_loss_is_not_red_and_not_called_balanced():
+    """#259: a stream whose every gap is accepted counts toward OK, shown apart from balanced."""
+    ds = load()["dataSources"]
+    q = ds["ds_reconcile"]["options"]["query"]
+    assert "latest(all_gaps_accepted) as a by stream" in q
+    assert 'case(b="true","balanced",a="true","accepted",true(),"bad")' in q
+    assert 'if(balanced+accepted=streams,"OK","RED")' in q
+    table = ds["ds_reconcile_table"]["options"]["query"]
+    assert "latest(gaps_accepted) as accepted_gaps" in table
+    assert "loss_accepted" in ds["ds_audit_review"]["options"]["query"]

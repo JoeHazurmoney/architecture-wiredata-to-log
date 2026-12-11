@@ -64,8 +64,8 @@ The catalog lists what is worth recording. It falls into six groups. Section 4 o
 | Life of the process | `start`, `stop`, `config`, `config_changed`, `state_loaded`, `state_reset` | Together they record every planned-downtime window and every change of setting |
 | Input at the edge | `auth_failure`, `input_rejected`, `truncated`, `opaque_content`, `send_failure` | What the sender refused, cut or flagged, by host and source, never by content |
 | Boundary evidence | `boundary_anomaly`, `output_failure` | Counter growth, written once a minute |
-| Completeness | `gap`, `gap_filled`, `stream_start`, `stream_end`, `stream_lost`, `stream_missing`, `sender_boot_reset`, `stream_evicted`, `gaps_forgotten`, `reconcile` | The evidence for "every event delivered or reported" |
-| People | `replay_run`, `debug_toggled` | Who did something by hand |
+| Completeness | `gap`, `gap_filled`, `stream_start`, `stream_end`, `stream_lost`, `stream_missing`, `sender_boot_reset`, `stream_evicted`, `gaps_forgotten`, `reconcile`, `loss_accepted` | The evidence for "every event delivered or reported" |
+| People | `replay_run`, `debug_toggled`, `loss_accepted` | Who did something by hand |
 | The trail itself | `audit_failure`, `audit_verify`, `time_quality` | The system watching its own evidence |
 
 **Summaries.** Seven events (`auth_failure`, `input_rejected`, `truncated`, `opaque_content`, `send_failure`, `gap_filled`, `gap`) are written as one record per key and minute, with a `count`. Without this, a client retrying a bad token every second writes 86,400 records a day. Chronic loss of ten gaps a second would be as bad. Past 100 keys in a minute, the rest share one `overflow` record. The cost is that the audit record is a summary. The health index still gets one `gap` record per gap, with its range.
@@ -166,7 +166,7 @@ Audit files stay under 2 GB a year per side even with heavy loss, which is why t
 
 - The audit trail is tamper-evident, not tamper-proof. See "What the chain does not do" above.
 - Time stamps are only as good as the clocks. Page 09 covers this.
-- A permanent gap (events lost before the capture NIC) can only be re-sent from Enclave 1 under new numbers. The old stream then never balances. Open item 7 in the accreditation notes offers two ways to close it.
+- A permanent gap (events lost before the capture NIC) can only be re-sent from Enclave 1 under new numbers. The old stream then never balances. An operator can [accept the loss](06-loss-detection-and-reconciliation.md#accepting-a-permanent-gap). A changed event past that gap still can't be shown.
 - Several settings are decisions for the security and system owners. They are the list of audited events, the failure response, the time thresholds and the auditor role. They also include the 1-year home for Enclave 1's files and the retention period. The accreditation notes list them with the default each takes until decided.
 - Some frameworks ask for more than is built, such as a keyed hash or a separate backup copy. Section 11 of [audit-and-health.md](audit-and-health.md) maps the built controls to two example frameworks.
 
