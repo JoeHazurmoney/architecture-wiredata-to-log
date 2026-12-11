@@ -77,7 +77,7 @@ def fields_read(spl):
             continue
         if word == "table":
             take(f for f in rest.split() if re.fullmatch(r"\w+", f))
-        elif word in ("stats", "streamstats", "timechart"):
+        elif word in ("stats", "eventstats", "streamstats", "timechart"):
             # Function arguments are fields even when named like a function: sum(count).
             take(re.findall(r"\b(?:%s)\(\s*(?:eval\()?(\w+)" % "|".join(FUNCTIONS), rest))
             by = re.search(r"\bby\s+(.+)$", rest)

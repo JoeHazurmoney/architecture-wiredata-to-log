@@ -87,9 +87,107 @@ def test_an_accepted_loss_is_not_red_and_not_called_balanced():
     """#259: a stream whose every gap is accepted counts toward OK, shown apart from balanced."""
     ds = load()["dataSources"]
     q = ds["ds_reconcile"]["options"]["query"]
-    assert "latest(all_gaps_accepted) as a by stream" in q
+    assert "latest(all_gaps_accepted) as a by receiver, stream" in q
     assert 'case(b="true","balanced",a="true","accepted",true(),"bad")' in q
     assert 'if(balanced+accepted=streams,"OK","RED")' in q
     table = ds["ds_reconcile_table"]["options"]["query"]
     assert "latest(gaps_accepted) as accepted_gaps" in table
     assert "loss_accepted" in ds["ds_audit_review"]["options"]["query"]
+
+
+# -- #347: two receivers reporting to one SIEM
+
+# `host` comes back twice (HEC metadata and the JSON body), so a search takes the first value.
+ONE_HOST = "eval receiver=mvindex(host,0)"
+
+
+def query(name):
+    return load()["dataSources"][name]["options"]["query"]
+
+
+def test_status_searches_start_from_each_receivers_latest_summary():
+    """"head 1" is whichever receiver wrote last, so it hides the other one."""
+    ds = load()["dataSources"]
+    base = query("ds_latest_per_host")
+    assert base.index(ONE_HOST) < base.index("| dedup receiver")
+    assert "head" not in base
+    for name in ("ds_status", "ds_where", "ds_segments", "ds_open_gaps", "ds_time"):
+        assert ds[name]["options"]["extend"] == "ds_latest_per_host", name
+    # Only the diagnostic tables (panels 16-19) still read the newest receiver alone.
+    newest_only = {k for k, s in ds.items() if s["options"].get("extend") == "ds_latest"}
+    assert newest_only == {"ds_d_boundary", "ds_d_capture", "ds_d_receiver", "ds_d_siem"}
+
+
+def test_open_gap_tile_sums_over_the_receivers():
+    assert query("ds_open_gaps") == "| stats sum(open_gap_events) as open_gap_events"
+
+
+def test_status_and_time_tiles_show_the_worst_receiver():
+    for name, field, bad in (("ds_status", "fault_status", '"red",3,fault_status="amber",2'),
+                             ("ds_time", "time", '"ALARM",2')):
+        q = query(name)
+        assert "rank=case(%s=%s" % (field, bad) in q, name
+        assert ',%s="%s",0,true(),1)' % (field, "ok" if name == "ds_status" else "OK") in q, name
+        assert q.index("| sort 0 - rank") < q.index("| head 1"), name
+
+
+def test_pipeline_takes_the_worst_state_of_each_segment():
+    q = query("ds_segments")
+    for seg in ("e1_input", "e1_sender", "boundary", "e2_capture", "e2_receiver", "e2_siem"):
+        assert "max(seg_%s) as seg_%s" % (seg, seg) in q, seg
+    assert q.index('="red",3') < q.index("| stats max(") < q.index('=3,"RED"')
+
+
+def test_where_and_why_lists_the_worst_receiver_first_and_names_it_only_beside_others():
+    q = query("ds_where")
+    assert "eventstats dc(receiver) as receivers" in q
+    assert "| sort 0 - rank receiver" in q
+    assert 'if(receivers>1, receiver.": "' in q
+    assert q.endswith("| table where fault_detail")
+
+
+def test_last_heard_is_the_quietest_receiver():
+    q = query("ds_heard")
+    assert "where index=wd2l sourcetype=wd2l:health by host |" in q
+    assert q.index("by host") < q.index("| stats max(age_s) as age_s")
+
+
+def test_audit_and_reconciliation_searches_keep_receivers_apart():
+    for name, by in (("ds_audit", "by receiver, component"),
+                     ("ds_reconcile", "by receiver, stream"),
+                     ("ds_reconcile_table", "by stream, receiver")):
+        q = query(name)
+        assert q.index(ONE_HOST) < q.index(by), name
+
+
+def test_reconciliation_tile_shows_the_count():
+    options = load()["visualizations"]["viz_reconcile"]["options"]
+    assert options["underLabel"] == "> primary | seriesByName('shown') | lastPoint()"
+    assert query("ds_reconcile").endswith("| table shown state")
+
+
+def test_last_check_does_not_claim_utc():
+    """strftime prints the viewer's time zone, as the other tables do."""
+    assert 'strftime(t,"%F %T")' in query("ds_reconcile_table")
+
+
+def test_reconciliation_table_has_room_for_its_columns():
+    layout = load()["layout"]
+    w = {b["item"]: b["position"]["w"] for b in layout["structure"]}
+    assert w["viz_reconcile_table"] == w["viz_pipeline"]
+
+
+def test_no_two_panels_overlap():
+    layout = load()["layout"]
+    boxes = [(b["item"], b["position"]) for b in layout["structure"]]
+    for i, (a, p) in enumerate(boxes):
+        assert p["y"] + p["h"] <= layout["options"]["height"], a
+        for b, q in boxes[i + 1:]:
+            apart = (p["x"] + p["w"] <= q["x"] or q["x"] + q["w"] <= p["x"]
+                     or p["y"] + p["h"] <= q["y"] or q["y"] + q["h"] <= p["y"])
+            assert apart, (a, b)
+
+
+def test_audit_events_are_newest_first():
+    q = query("ds_audit_review")
+    assert q.index("| sort 0 - _time") < q.index("| head 50")
