@@ -316,14 +316,20 @@ def test_links_pipes_and_other_users_files_are_refused(tmp_path):
     assert r.streams[s.stream_id].gaps.r == [[5, 5]]
 
 
-@pytest.mark.skipif(os.getuid() != 0, reason="needs root to give a file away")
-def test_a_request_from_another_user_is_refused(tmp_path):
+def test_a_request_from_another_user_is_refused(tmp_path, monkeypatch):
     r, out, a, s, _, sid = lossy(tmp_path)
     path = ask(tmp_path, sid)
-    os.chown(path, 12345, 12345)
+    if os.getuid() == 0:
+        other = 12345
+        os.chown(path, other, other)        # only root can give a file away
+    else:
+        # The same case from the other side: the file is ours, and the receiver is someone else.
+        other = os.getuid()
+        monkeypatch.setattr(accept.os, "geteuid", lambda: other + 1)
     r.tick(4)
     [x] = events(a, "loss_accepted")
-    assert x["outcome"] == "failure" and x["actor"].startswith("uid=12345(")
+    assert x["outcome"] == "failure" and x["actor"].startswith("uid=%d(" % other)
+    assert "only root and the receiver's user may ask" in x["error"]
     assert r.streams[s.stream_id].gaps.r == [[5, 5]]
 
 
