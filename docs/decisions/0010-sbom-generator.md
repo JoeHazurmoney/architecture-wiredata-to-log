@@ -49,7 +49,7 @@
   * it lists every file with its SHA-256;
   * it writes both formats;
   * it's licensed under Apache-2.0.
-* **`sbom_enrich.py` fills what Syft leaves out** (ADR-0009). Its tests pin the shape Syft 1.54
+* **`sbom_enrich.py` fills what Syft leaves out** (ADR-0009). Its tests pin the shape Syft 1.57
   writes, and a release fails on any gap. So a Syft update that changes that shape is caught, not
   shipped.
 * **The SBOM isn't the scanners' input.** Grype and Trivy each read the image itself. A gap in the

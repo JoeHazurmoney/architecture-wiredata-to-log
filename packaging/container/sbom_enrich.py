@@ -12,7 +12,10 @@
   was made: the author becomes the project, with Syft named as the tool, and the generation
   context is recorded (CycloneDX's "post-build" lifecycle, an SPDX comment).
 * Syft runs with every file cataloged (SYFT_FILE_METADATA_SELECTION=all), which in SPDX also
-  lists each directory and symlink, with no checksum. Those entries are dropped.
+  lists each directory and symlink, with no checksum, and has the image hold each one no package
+  does. Those entries are dropped, and the image's verification code is recomputed. SPDX doesn't
+  say what an entry is, so --syft (Syft's own JSON of the same scan) does: an entry without a
+  SHA-256 that isn't a directory or a link fails the run.
 
 The SPDX document namespace becomes the repository's, with the version, platform and digest,
 instead of Syft's, with a random UUID.
@@ -21,7 +24,8 @@ Package-level hashes (#190), in both formats: with --rpmdb (the image's rpmdb.sq
 gets its header's SHA-256, the digest rpm itself records for that build (an RPM missing from the
 database is a gap); wd2l gets the SHA-256 of the wheel it was installed from.
 
-    sbom_enrich.py --spdx S.json --cdx C.json --wheel W.whl --arch ARCH --repo-url URL [--rpmdb DB]
+    sbom_enrich.py --spdx S.json --cdx C.json --syft Y.json --wheel W.whl --arch ARCH \\
+        --repo-url URL [--rpmdb DB]
 Exit 1 with a line for each gap that remains."""
 
 import argparse
@@ -47,6 +51,8 @@ SUPPLIERS = (("pkg:rpm/redhat/", "Red Hat, Inc."), ("pkg:rpm/hummingbird/", "Red
 # (rhel: UBI 9, the comparison image).
 OS_SUPPLIERS = {"hummingbird": "Red Hat, Inc.", "rhel": "Red Hat, Inc."}
 PURL_PACKAGE = "pkg:pypi/wd2l@"
+# Syft's types for the entries that have no content to hash.
+NOT_FILES = ("Directory", "SymbolicLink")
 
 
 def supplier_for(purl: str) -> Optional[str]:
@@ -138,8 +144,16 @@ def described(doc: Dict[str, Any]) -> Set[str]:
             if r.get("spdxElementId") == "SPDXRef-DOCUMENT" and r.get("relationshipType") == "DESCRIBES"}
 
 
-def sha256_of(f: Dict[str, Any]) -> str:
-    return next((c["checksumValue"] for c in f.get("checksums") or [] if c.get("algorithm") == "SHA256"), "")
+def checksum_of(f: Dict[str, Any], algorithm: str) -> str:
+    return next((c["checksumValue"] for c in f.get("checksums") or [] if c.get("algorithm") == algorithm), "")
+
+
+def entry_types(syft: Dict[str, Any]) -> Dict[str, str]:
+    """What each entry is ("RegularFile", "Directory", "SymbolicLink"...), by its path as SPDX
+    names it, from Syft's own JSON. In SPDX, a directory and a file Syft couldn't hash look
+    the same."""
+    return {f["location"]["path"].lstrip("/"): (f.get("metadata") or {}).get("type", "")
+            for f in syft.get("files") or []}
 
 
 def verification_code(sha1s: Sequence[str]) -> str:
@@ -147,31 +161,54 @@ def verification_code(sha1s: Sequence[str]) -> str:
     return hashlib.sha1("".join(sorted(sha1s)).encode("ascii")).hexdigest()
 
 
-def complete_spdx(doc: Dict[str, Any], dist_info: str, rec: Dict[str, str], arch: str,
-                  repo_url: str, rpms: Optional[Dict[Tuple[str, str, str], str]] = None,
+def complete_spdx(doc: Dict[str, Any], types: Dict[str, str], dist_info: str, rec: Dict[str, str],
+                  arch: str, repo_url: str, rpms: Optional[Dict[Tuple[str, str, str], str]] = None,
                   wheel: Optional[Tuple[str, str]] = None) -> Tuple[List[str], List[str]]:
-    """Completes doc in place. Returns (what was done, the gaps that remain). rpms: rpm_digests()
-    of the image's RPM database; wheel: (the wheel's name, its SHA-256)."""
+    """Completes doc in place. Returns (what was done, the gaps that remain). types:
+    entry_types() of the same scan; rpms: rpm_digests() of the image's RPM database; wheel: (the
+    wheel's name, its SHA-256)."""
     done: List[str] = []
     gaps: List[str] = []
     rels = doc.setdefault("relationships", [])
-    referenced = {r["spdxElementId"] for r in rels} | {r["relatedSpdxElement"] for r in rels}
+    roots = described(doc)
 
-    # Directories and symlinks: no SHA-256 and, from Syft, no relationships.
-    keep, dropped = [], 0
+    def held_by_the_image(r: Dict[str, Any]) -> bool:
+        return r.get("relationshipType") == "CONTAINS" and r["spdxElementId"] in roots
+
+    # Directories and symlinks: nothing to hash and, from Syft, only held by the image.
+    related = ({r["spdxElementId"] for r in rels}
+               | {r["relatedSpdxElement"] for r in rels if not held_by_the_image(r)})
+    keep: List[Dict[str, Any]] = []
+    dropped: Set[str] = set()
     for f in doc.get("files") or []:
-        if sha256_of(f):
+        name = f.get("fileName", "?")
+        if checksum_of(f, "SHA256"):
             keep.append(f)
-        elif f["SPDXID"] in referenced:
+        elif types.get(name.lstrip("/")) not in NOT_FILES:
             keep.append(f)
-            gaps.append("a file without a SHA-256 has relationships: " + f.get("fileName", "?"))
+            gaps.append("a file without a SHA-256: " + name)
+        elif f["SPDXID"] in related:
+            keep.append(f)
+            gaps.append("a directory or link has a relationship of its own: " + name)
         else:
-            dropped += 1
+            dropped.add(f["SPDXID"])
     doc["files"] = keep
-    done.append("dropped %d entries without a SHA-256 (directories and links)" % dropped)
+    rels[:] = [r for r in rels if r["relatedSpdxElement"] not in dropped]
+    done.append("dropped %d entries without a SHA-256 (directories and links)" % len(dropped))
+
+    # Syft's verification code for the image counted the dropped entries too.
+    for p in doc.get("packages") or []:
+        if p["SPDXID"] in roots and "packageVerificationCode" in p:
+            held = {r["relatedSpdxElement"] for r in rels
+                    if held_by_the_image(r) and r["spdxElementId"] == p["SPDXID"]}
+            sha1s = [checksum_of(f, "SHA1") for f in keep if f["SPDXID"] in held]
+            if sha1s:
+                p["packageVerificationCode"] = {"packageVerificationCodeValue": verification_code(sha1s)}
+            else:
+                del p["packageVerificationCode"]
+                p["filesAnalyzed"] = False
 
     # Suppliers, and the project as the supplier of the image itself.
-    roots = described(doc)
     installed = installed_by(doc)
     tally: Dict[str, int] = {}
     hashed = 0
@@ -213,7 +250,7 @@ def complete_spdx(doc: Dict[str, Any], dist_info: str, rec: Dict[str, str], arch
             f = by_name.get(full)
             if f is None:
                 gaps.append("in wd2l's RECORD but not in the SBOM: /" + full)
-            elif hexd and sha256_of(f) != hexd:
+            elif hexd and checksum_of(f, "SHA256") != hexd:
                 gaps.append("not the wheel's file (SHA-256 differs): /" + full)
             else:
                 mine[full] = f
@@ -240,8 +277,7 @@ def complete_spdx(doc: Dict[str, Any], dist_info: str, rec: Dict[str, str], arch
                 owned.add(f["SPDXID"])
                 added += 1
         ids = {f["SPDXID"]: f for f in doc["files"]}
-        sha1s = [next((c["checksumValue"] for c in ids[i].get("checksums") or [] if c["algorithm"] == "SHA1"), "")
-                 for i in owned if i in ids]
+        sha1s = [checksum_of(ids[i], "SHA1") for i in owned if i in ids]
         pkg["filesAnalyzed"] = True
         pkg["packageVerificationCode"] = {"packageVerificationCodeValue": verification_code(sha1s)}
         done.append("wd2l: %d files (%d newly linked; every RECORD hash checked)" % (len(owned), added))
@@ -262,9 +298,9 @@ def complete_spdx(doc: Dict[str, Any], dist_info: str, rec: Dict[str, str], arch
         doc["documentNamespace"] = "%s/sbom/%s-%s-%s-%s" % (repo_url.rstrip("/"), root["name"].split("/")[-1],
                                                              root.get("versionInfo"), arch, digest)
     file_ids = {f["SPDXID"] for f in doc["files"]}
-    in_a_package = {r["relatedSpdxElement"] for r in rels
-                    if r.get("relationshipType") == "CONTAINS" and r["relatedSpdxElement"] in file_ids}
-    done.append("%d files, %d of them in no package" % (len(file_ids), len(file_ids - in_a_package)))
+    in_a_component = {r["relatedSpdxElement"] for r in rels
+                      if r.get("relationshipType") == "CONTAINS" and not held_by_the_image(r)}
+    done.append("%d files, %d of them in no component" % (len(file_ids), len(file_ids - in_a_component)))
     return done, gaps
 
 
@@ -312,6 +348,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Complete Syft's SBOMs of the image, in place.")
     p.add_argument("--spdx", required=True)
     p.add_argument("--cdx", required=True)
+    p.add_argument("--syft", required=True, help="Syft's own JSON of the same scan: what each entry is")
     p.add_argument("--wheel", required=True)
     p.add_argument("--arch", required=True)
     p.add_argument("--repo-url", required=True)
@@ -323,8 +360,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     rpms = rpm_digests(a.rpmdb) if a.rpmdb else None
     with open(a.spdx) as f:
         installed = installed_by(json.load(f))
+    with open(a.syft) as f:
+        types = entry_types(json.load(f))
     gaps: List[str] = []
-    for path, fn in ((a.spdx, lambda d: complete_spdx(d, dist_info, rec, a.arch, a.repo_url, rpms, wheel)),
+    for path, fn in ((a.spdx, lambda d: complete_spdx(d, types, dist_info, rec, a.arch, a.repo_url, rpms, wheel)),
                      (a.cdx, lambda d: complete_cdx(d, installed, rpms, wheel))):
         with open(path) as f:
             doc = json.load(f)
