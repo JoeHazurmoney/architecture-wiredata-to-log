@@ -46,6 +46,27 @@ def test_reconciliation_alert_fires_only_without_open_gaps():
                      r' AND coalesce\(all_accepted, "false"\)!="true"\s*$', search), search
 
 
+def test_silent_alert_names_each_silent_receiver():
+    """#352: a count over all receivers fires only when every one of them is silent."""
+    alert = conf("savedsearches.conf")["WD2L - Receiver silent"]
+    q = " ".join(alert["search"].split())
+    assert q.startswith("| tstats latest(_time) as last where index=wd2l sourcetype=wd2l:health "
+                        "earliest=-24h latest=now by host |")
+    assert "| where isnull(last) OR now()-last>900 |" in q
+    assert "| rename host as receiver | table receiver last_heard silent_minutes" in q
+    assert "round((now()-last)/60)" in q
+    assert "24 hours" in alert["description"]
+    assert alert["alert_comparator"] == "greater than" and alert["alert_threshold"] == "0"
+
+
+def test_silent_alert_still_fires_when_no_receiver_is_heard_at_all():
+    """With no record in 24 hours there is no host to list; one row must still come out. It has
+    to be added before the filter, or it would also fire while every receiver is fine."""
+    q = " ".join(conf("savedsearches.conf")["WD2L - Receiver silent"]["search"].split())
+    assert "| appendpipe [stats count | where count=0 | eval host=" in q
+    assert q.index("| appendpipe") < q.index("| where isnull(last)")
+
+
 def test_daily_review_lists_accepted_losses():
     search = conf("savedsearches.conf")["WD2L - Audit review (daily)"]["search"]
     assert "loss_accepted" in search.split("| table", 1)[0]

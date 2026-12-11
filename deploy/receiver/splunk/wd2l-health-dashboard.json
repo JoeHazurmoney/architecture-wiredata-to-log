@@ -24,13 +24,6 @@
     }
   },
   "dataSources": {
-    "ds_latest": {
-      "type": "ds.search",
-      "name": "ds_latest",
-      "options": {
-        "query": "index=wd2l sourcetype=wd2l:health type=health | head 1 | fields *"
-      }
-    },
     "ds_latest_per_host": {
       "type": "ds.search",
       "name": "ds_latest_per_host",
@@ -82,32 +75,32 @@
       "type": "ds.chain",
       "name": "ds_d_boundary",
       "options": {
-        "extend": "ds_latest",
-        "query": "| table nic_carrier nic_carrier_changes nic_rx_crc_errors nic_rx_frame_errors other_packets bad_frames | transpose 0 column_name=signal | rename \"row 1\" as value"
+        "extend": "ds_latest_per_host",
+        "query": "| sort 0 receiver | table receiver nic_carrier nic_carrier_changes nic_rx_crc_errors nic_rx_frame_errors other_packets bad_frames | transpose 0 header_field=receiver column_name=signal"
       }
     },
     "ds_d_capture": {
       "type": "ds.chain",
       "name": "ds_d_capture",
       "options": {
-        "extend": "ds_latest",
-        "query": "| table nic_rx_packets kernel_drops archive_file archive_age_s | transpose 0 column_name=signal | rename \"row 1\" as value"
+        "extend": "ds_latest_per_host",
+        "query": "| sort 0 receiver | table receiver nic_rx_packets kernel_drops archive_file archive_age_s | transpose 0 header_field=receiver column_name=signal"
       }
     },
     "ds_d_receiver": {
       "type": "ds.chain",
       "name": "ds_d_receiver",
       "options": {
-        "extend": "ds_latest",
-        "query": "| table heartbeat_age_s open_gap_events reasm_expired cpu_pct rss_mb | transpose 0 column_name=signal | rename \"row 1\" as value"
+        "extend": "ds_latest_per_host",
+        "query": "| sort 0 receiver | table receiver heartbeat_age_s open_gap_events reasm_expired cpu_pct rss_mb | transpose 0 header_field=receiver column_name=signal"
       }
     },
     "ds_d_siem": {
       "type": "ds.chain",
       "name": "ds_d_siem",
       "options": {
-        "extend": "ds_latest",
-        "query": "| table hec_queue hec_spool_files hec_spool_bytes hec_posts_failed hec_rejected_events output_dropped | transpose 0 column_name=signal | rename \"row 1\" as value"
+        "extend": "ds_latest_per_host",
+        "query": "| sort 0 receiver | table receiver hec_queue hec_spool_files hec_spool_bytes hec_posts_failed hec_rejected_events output_dropped | transpose 0 header_field=receiver column_name=signal"
       }
     },
     "ds_heard": {
@@ -135,7 +128,7 @@
       "type": "ds.search",
       "name": "ds_flow",
       "options": {
-        "query": "index=wd2l sourcetype=wd2l:health type=health | sort 0 _time | streamstats current=f last(sender_events_in) as p_in last(events_delivered) as p_out | eval e1=if(sender_events_in>=p_in,sender_events_in-p_in,null()), e2=if(events_delivered>=p_out,events_delivered-p_out,null()) | timechart span=1m sum(e1) as \"Events in (Enclave 1)\" sum(e2) as \"Delivered (Enclave 2)\""
+        "query": "index=wd2l sourcetype=wd2l:health type=health | eval receiver=mvindex(host,0) | sort 0 _time | streamstats current=f last(sender_events_in) as p_in last(events_delivered) as p_out by receiver | eval e1=if(sender_events_in>=p_in,sender_events_in-p_in,null()), e2=if(events_delivered>=p_out,events_delivered-p_out,null()) | timechart span=1m sum(e1) as \"Events in (Enclave 1)\" sum(e2) as \"Delivered (Enclave 2)\""
       }
     },
     "ds_delay": {
@@ -149,7 +142,7 @@
       "type": "ds.search",
       "name": "ds_skew",
       "options": {
-        "query": "index=wd2l sourcetype=wd2l:health type=health | eval skew_ms=clock_offset_s*1000 | timechart span=1m max(skew_ms) as \"Clock skew (ms)\" | eval \"+50 ms\"=50, \"-50 ms\"=-50"
+        "query": "index=wd2l sourcetype=wd2l:health type=health | eval receiver=mvindex(host,0), skew_ms=clock_offset_s*1000 | timechart span=1m limit=0 max(skew_ms) by receiver | eval \"+50 ms\"=50, \"-50 ms\"=-50"
       }
     },
     "ds_gaps": {
@@ -163,21 +156,21 @@
       "type": "ds.search",
       "name": "ds_reconcile_table",
       "options": {
-        "query": "index=wd2l sourcetype=wd2l:health type=reconcile | eval receiver=mvindex(host,0) | stats latest(_time) as t latest(cut) as cut latest(balanced) as balanced latest(gaps_open) as open_gaps latest(gaps_accepted) as accepted_gaps latest(all_gaps_accepted) as all_accepted by stream, receiver | sort - t | eval \"last check\"=strftime(t,\"%F %T\") | fields - t receiver | head 10"
+        "query": "index=wd2l sourcetype=wd2l:health type=reconcile | eval receiver=mvindex(host,0) | stats latest(_time) as t latest(cut) as cut latest(balanced) as balanced latest(gaps_open) as open_gaps latest(gaps_accepted) as accepted_gaps latest(all_gaps_accepted) as all_accepted by stream, receiver | sort - t | eval \"last check\"=strftime(t,\"%F %T\") | fields - t | head 10"
       }
     },
     "ds_faults": {
       "type": "ds.search",
       "name": "ds_faults",
       "options": {
-        "query": "index=wd2l sourcetype=wd2l:health type IN (fault, time_status) | eval what=if(type=\"fault\",fault_status.\" \".coalesce(fault_segment,\"\").if(fault_rule>0,\" rule \".fault_rule,\"\"),\"time \".time_status), detail=coalesce(fault_detail,time_reason) | table _time what detail | head 50"
+        "query": "index=wd2l sourcetype=wd2l:health type IN (fault, time_status) | eval receiver=mvindex(host,0), what=if(type=\"fault\",fault_status.\" \".coalesce(fault_segment,\"\").if(fault_rule>0,\" rule \".fault_rule,\"\"),\"time \".time_status), detail=coalesce(fault_detail,time_reason) | table _time receiver what detail | head 50"
       }
     },
     "ds_sender": {
       "type": "ds.search",
       "name": "ds_sender",
       "options": {
-        "query": "index=wd2l sourcetype=wd2l:sender:health type=health | head 1 | fields *"
+        "query": "index=wd2l sourcetype=wd2l:sender:health type=health | eval sender=mvindex(host,0) | dedup sender | fields *"
       }
     },
     "ds_d_input": {
@@ -185,7 +178,7 @@
       "name": "ds_d_input",
       "options": {
         "extend": "ds_sender",
-        "query": "| table events_in clients input_backlog_bytes bad_input | transpose 0 column_name=signal | rename \"row 1\" as value"
+        "query": "| sort 0 sender | table sender events_in clients input_backlog_bytes bad_input | transpose 0 header_field=sender column_name=signal"
       }
     },
     "ds_d_sender": {
@@ -193,7 +186,7 @@
       "name": "ds_d_sender",
       "options": {
         "extend": "ds_sender",
-        "query": "| table stall_s sender_drops send_errors cpu_pct nic_carrier nic_tx_errors | transpose 0 column_name=signal | rename \"row 1\" as value"
+        "query": "| sort 0 sender | table sender stall_s sender_drops send_errors cpu_pct nic_carrier nic_tx_errors | transpose 0 header_field=sender column_name=signal"
       }
     },
     "ds_audit_review": {

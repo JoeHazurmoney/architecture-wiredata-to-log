@@ -214,7 +214,7 @@ def test_the_searches_read_what_this_test_thinks():
     w = {name: fields for name, (_, _, fields) in wanted().items()}
     assert w["WD2L - Fault segment"] == {"host", "fault_status", "fault_segment", "fault_rule",
                                          "fault_detail", "previous_status"}
-    assert w["ds_d_receiver"] == {"heartbeat_age_s", "open_gap_events", "reasm_expired",
+    assert w["ds_d_receiver"] == {"host", "heartbeat_age_s", "open_gap_events", "reasm_expired",
                                   "cpu_pct", "rss_mb"}
     assert {"seg_e1_input", "seg_e2_siem"} <= w["ds_segments"]
     assert "sender_unread_bytes" in w["WD2L - Unexpected traffic or damage on the tap"]

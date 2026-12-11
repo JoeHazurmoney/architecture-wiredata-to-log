@@ -80,14 +80,14 @@ that matches.
 | 5 | **Reconciliation** | Does the SIEM hold exactly what was sent? | Latest `type=reconcile` per receiver and stream, last 25 h. Under the state: the count, e.g. "4 of 7 balanced, 3 accepted" | all balanced or accepted (`all_gaps_accepted`) / — / any not; grey (`UNKNOWN`) with no record in 25 h | Panel 12. Unbalanced with no gaps is an incident. A permanent gap (re-sent events come back under new numbers) stays red until [the loss is accepted](operations.md#accepting-a-permanent-loss) |
 | 6 | **Time** | Can we trust time stamps? | Latest summaries: `time_status`, `clock_offset_s`. An `alarm` from any receiver shows | `ok` / — / `alarm` | `time_reason`; chrony and the GPS receiver on that side |
 | 7 | **Audit trail** | Are both trails written and intact? | Latest health from each side and host, each from its own sourcetype: `audit_ok`, `audit_verify` | both ok (the self-check may not have run yet) / — / any `false` or `failed` | [operations.md, audit trail](operations.md#alert-audit-trail) |
-| 8 | **Events in vs delivered** | Does everything that enters Enclave 1 leave Enclave 2? | Per-minute growth of `sender_events_in` and `events_delivered` | the lines overlap | A gap between the lines is loss or backlog: panels 4, 11, 19 |
+| 8 | **Events in vs delivered** | Does everything that enters Enclave 1 leave Enclave 2? | Per-minute growth of `sender_events_in` and `events_delivered`, taken for each receiver, then added up | the lines overlap | A gap between the lines is loss or backlog: panels 4, 11, 19 |
 | 9 | **Delay by segment** | Is it keeping up? | `wd2l_tx_time − _time`, `wd2l_rx_time − wd2l_tx_time`, `_indextime − wd2l_rx_time` | site values; e.g. 60 s, 50 ms, 60 s | [operations.md, measuring delays](operations.md#measuring-delays) |
-| 10 | **Clock skew** | Do the two enclaves agree on time? | `clock_offset_s` | inside ±50 ms | Time sync, not the network |
+| 10 | **Clock skew** | Do the two enclaves agree on time? | `clock_offset_s`, one line for each receiver | inside ±50 ms | Time sync, not the network |
 | 11 | **Gaps by reason** | What kind of loss? | `type=gap`, `count` by `reason` (records-stream gaps marked) | none | The reason table in operations.md |
-| 12 | **Reconciliation by stream** | Which run doesn't balance, since when? | `type=reconcile`: `cut`, `balanced`, `gaps_open`, `gaps_accepted`, `all_gaps_accepted` per stream. "last check" is in your time zone | all balanced or accepted | As panel 5. `gaps_open` above 0 that never balances is a permanent gap, not a new fault |
-| 13 | **Fault history** | What changed, when? | `type=fault` and `type=time_status` records | — | Attach to the incident ticket |
-| 14 | **Enclave 1 input** | Is the aggregator feeding the sender? | Latest `wd2l:sender:health`: `events_in`, `clients`, `input_backlog_bytes`, `bad_input` | — | Enclave 1 team: the aggregator |
-| 15 | **Enclave 1 sender** | Is the sender keeping up? | Latest `wd2l:sender:health`: `stall_s`, `sender_drops`, `send_errors`, `cpu_pct`, `nic_carrier`, `nic_tx_errors` | — | Enclave 1 team: the log server |
+| 12 | **Reconciliation by stream** | Which run doesn't balance, since when? | `type=reconcile`: `cut`, `balanced`, `gaps_open`, `gaps_accepted`, `all_gaps_accepted` per stream, with its receiver. "last check" is in your time zone | all balanced or accepted | As panel 5. `gaps_open` above 0 that never balances is a permanent gap, not a new fault |
+| 13 | **Fault history** | What changed, when? | `type=fault` and `type=time_status` records, with their receiver | — | Attach to the incident ticket |
+| 14 | **Enclave 1 input** | Is the aggregator feeding the sender? | Latest `wd2l:sender:health` from each sender: `events_in`, `clients`, `input_backlog_bytes`, `bad_input` | — | Enclave 1 team: the aggregator |
+| 15 | **Enclave 1 sender** | Is the sender keeping up? | Latest `wd2l:sender:health` from each sender: `stall_s`, `sender_drops`, `send_errors`, `cpu_pct`, `nic_carrier`, `nic_tx_errors` | — | Enclave 1 team: the log server |
 | 16 | **Boundary** | Are the tap, fiber and optic clean? | `nic_carrier`, `nic_carrier_changes`, `nic_rx_crc_errors`, `nic_rx_frame_errors`, `other_packets`, `bad_frames` | — | Optics, fiber, tap ports, tap filter |
 | 17 | **Enclave 2 capture** | Is every packet captured and archived? | `nic_rx_packets`, `kernel_drops`, `archive_file`, `archive_age_s` | — | Host capacity; `wd2l-capture` |
 | 18 | **Enclave 2 receiver** | Is the receiver keeping up? | `heartbeat_age_s`, `open_gap_events`, `reasm_expired`, `cpu_pct`, `rss_mb` | — | Receiver host |
@@ -97,8 +97,8 @@ that matches.
 * **"Latest summary"** is the newest `type=health` record from the receiver
   (`index=wd2l sourcetype=wd2l:health`), written every 60 s. Enclave 1's own summary arrives
   in-band about once a minute as `wd2l:sender:health` (panels 7, 14, 15).
-* **With more than one receiver**, panels 1–7 cover them all. Panels 14–19 show only the host that
-  reported last.
+* **With more than one receiver**, the panels cover them all. Panels 14–19 have one row for each
+  signal and one column for each host: the sender hosts on 14 and 15, the receiver hosts on 16–19.
 * **Panels 1, 3 and 6 show what the receiver decided**; the SIEM only draws it. Panels 2, 4, 5
   and 7 colour by the conditions in the table. Panels 14–19 have no colours: read them once
   panel 3 says which segment to look at.
@@ -136,7 +136,10 @@ retention server in Enclave 1 ([operations.md](operations.md#re-sending-from-enc
 * **The receiver can't report its own absence.** Panel 2 and "WD2L - Receiver silent" cover it,
   from the age of the newest health record.
 * **A receiver that stops reporting leaves the tiles** once its last record is older than the time
-  range (25 h for panel 5). "WD2L - Receiver silent" fires only when every receiver is silent.
+  range (25 h for panel 5). "WD2L - Receiver silent" names it after 15 minutes of silence.
+* **"WD2L - Receiver silent" looks back 24 hours.** A receiver removed on purpose, or renamed,
+  alerts for 24 hours and then stops. A dead receiver that nobody fixes also stops alerting after
+  24 hours, if others still report. If none was heard for 24 hours, the alert says so.
 * **Enclave 1 has no live view of its own.** Its state arrives in the heartbeats and in-band
   records, so while the link is down panels 14 and 15 show Enclave 1 as it was before.
 
@@ -145,10 +148,10 @@ retention server in Enclave 1 ([operations.md](operations.md#re-sending-from-enc
 The Splunk example is `deploy/receiver/splunk/wd2l-health-dashboard.json`, for Dashboard Studio.
 To load it: Dashboards → Create new → Dashboard Studio → Source, paste the file, save. Its panel
 titles are the bold titles in the [Panels](#panels) table. The panels that show the latest health
-record share two searches for it, and each picks its own fields. One keeps each receiver's latest
-record, for panels 1–6. The other keeps the newest record alone, for panels 16–19. Both end in
-`| fields *`: without it, Splunk passes on only the fields the search names, and those panels stay
-empty (#203).
+record share one search for it, and each picks its own fields. It keeps each receiver's latest
+record, for panels 1, 1b, 3, 4, 6 and 16–19. Panels 14 and 15 share one for each sender's latest. Both
+end in `| fields *`: without it, Splunk passes on only the fields the search names, and those
+panels stay empty (#203).
 
 For another SIEM, the data contract is the field list in the [Panels](#panels) table. The receiver
 does the reasoning, so every panel is a latest value per host or a count over time. Adjust the

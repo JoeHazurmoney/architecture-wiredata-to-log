@@ -113,9 +113,61 @@ def test_status_searches_start_from_each_receivers_latest_summary():
     assert "head" not in base
     for name in ("ds_status", "ds_where", "ds_segments", "ds_open_gaps", "ds_time"):
         assert ds[name]["options"]["extend"] == "ds_latest_per_host", name
-    # Only the diagnostic tables (panels 16-19) still read the newest receiver alone.
-    newest_only = {k for k, s in ds.items() if s["options"].get("extend") == "ds_latest"}
-    assert newest_only == {"ds_d_boundary", "ds_d_capture", "ds_d_receiver", "ds_d_siem"}
+    # No search is left that reads only the receiver that wrote last.
+    assert "ds_latest" not in ds
+
+
+# -- #352: the detail panels show every receiver and sender
+
+RECEIVER_DETAIL = ("ds_d_boundary", "ds_d_capture", "ds_d_receiver", "ds_d_siem")
+SENDER_DETAIL = ("ds_d_input", "ds_d_sender")
+
+
+def test_sender_details_start_from_each_senders_latest_summary():
+    base = query("ds_sender")
+    assert base.index("eval sender=mvindex(host,0)") < base.index("| dedup sender")
+    assert "head" not in base
+
+
+def test_detail_panels_show_one_column_per_host():
+    ds = load()["dataSources"]
+    for names, base, host in ((RECEIVER_DETAIL, "ds_latest_per_host", "receiver"),
+                              (SENDER_DETAIL, "ds_sender", "sender")):
+        for name in names:
+            assert ds[name]["options"]["extend"] == base, name
+            q = query(name)
+            # dedup keeps newest-first order, so sort to stop the columns swapping places.
+            assert q.startswith("| sort 0 %s | table %s " % (host, host)), name
+            assert q.endswith("| transpose 0 header_field=%s column_name=signal" % host), name
+            assert "row 1" not in q, name
+
+
+# -- #351 and #352: time charts and tables with two receivers
+
+
+def test_flow_takes_each_receivers_counter_differences_apart():
+    """#351: one series over both receivers subtracts one's counter from the other's."""
+    q = query("ds_flow")
+    assert ("streamstats current=f last(sender_events_in) as p_in last(events_delivered) as p_out "
+            "by receiver |") in q
+    assert q.index(ONE_HOST) < q.index("| sort 0 _time") < q.index("| streamstats")
+    # The chart still adds the receivers' differences up, as one line each way.
+    assert q.endswith('| timechart span=1m sum(e1) as "Events in (Enclave 1)" '
+                      'sum(e2) as "Delivered (Enclave 2)"')
+
+
+def test_clock_skew_has_a_line_per_receiver():
+    """A max over both would hide one receiver's negative skew behind the other's zero."""
+    q = query("ds_skew")
+    assert "| timechart span=1m limit=0 max(skew_ms) by receiver |" in q
+    assert q.index(ONE_HOST) < q.index("by receiver")
+
+
+def test_fault_history_and_stream_table_name_the_receiver():
+    q = query("ds_faults")
+    assert q.index(ONE_HOST) < q.index("| table _time receiver what detail")
+    table = query("ds_reconcile_table")
+    assert "| fields - t | head 10" in table
 
 
 def test_open_gap_tile_sums_over_the_receivers():
