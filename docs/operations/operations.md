@@ -75,7 +75,7 @@ report reads `wd2l_audit`. The panels are those of [state-of-health.md](state-of
 | "WD2L - Events lost in transfer" | The receiver declared a gap (`type=gap`) | 4, 11 |
 | "WD2L - Heartbeat stale" | No sender heartbeat for the heartbeat timeout, or a sender run went quiet without a clean end | 1, 3 |
 | "WD2L - Sender run missing or restart chain broken" | A whole sender run never reached Enclave 2, the sender's restart count went back, or a stream with open gaps was dropped from tracking | — ([health records](#health-records)) |
-| "WD2L - Receiver silent" | No health record from the receiver for 15 minutes | 2 |
+| "WD2L - Receiver silent" | A receiver heard in the last 24 hours has sent no health record for 15 minutes. One row for each, by name | 2 |
 | "WD2L - Unexpected traffic or damage on the tap" | In the last 20 minutes: packets that aren't the log flow, corrupt frames, refused Enclave 1 records (`records_bad`), kernel drops, sender drops, truncation, unread input at a sender stop, SIEM rejections or dropped output | 15–19 |
 | "WD2L - Opaque content in imported logs" | Imported events carry a blob that can't be inspected (`wd2l_opaque`) | — (in the imported events) |
 | "WD2L - Fault segment" | The receiver's fault status moved away from `ok` (`type=fault`) | 1, 1b, 3, 13 |
@@ -83,6 +83,10 @@ report reads `wd2l_audit`. The panels are those of [state-of-health.md](state-of
 | "WD2L - Audit trail" | `audit_ok` false or `audit_verify` failed, on either side | 7 |
 | "WD2L - Time quality" | A clock unsynchronised, above `--max-stratum` (3), more than 100 ms off or unreadable, or skew over 50 ms | 6, 10 |
 | "WD2L - Audit review (daily)" | A report, not an alert: each morning, the previous day's configuration changes, state resets, archive replays, debug toggles, audit failures, self-checks and time quality changes. Its owner needs the `wd2l_auditor` role | 20 |
+
+**Receiver silent:** the result names the receiver and how long it has been silent. A receiver you
+removed or renamed on purpose alerts for 24 hours, then stops. If no receiver at all was heard for
+24 hours, the alert keeps firing, with one row that says so.
 
 **Fault segment, heartbeat stale, time quality:** find the rule in the dashboard's
 [Reading it](state-of-health.md#reading-it) table, which says what you see, what it means and what
