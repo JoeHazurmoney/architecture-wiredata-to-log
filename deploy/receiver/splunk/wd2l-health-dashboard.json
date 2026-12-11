@@ -163,7 +163,7 @@
       "type": "ds.search",
       "name": "ds_faults",
       "options": {
-        "query": "index=wd2l sourcetype=wd2l:health type IN (fault, time_status) | eval receiver=mvindex(host,0), what=if(type=\"fault\",fault_status.\" \".coalesce(fault_segment,\"\").if(fault_rule>0,\" rule \".fault_rule,\"\"),\"time \".time_status), detail=coalesce(fault_detail,time_reason) | table _time receiver what detail | head 50"
+        "query": "index=wd2l sourcetype=wd2l:health type IN (fault, time_status) | eval receiver=mvindex(host,0), what=if(type=\"fault\",fault_status.\" \".coalesce(fault_segment,\"\").if(fault_rule>0,\" rule \".fault_rule,\"\"),\"time \".time_status), detail=coalesce(fault_detail,time_reason) | sort 0 - _time | head 50 | table _time receiver what detail"
       }
     },
     "ds_sender": {
@@ -193,7 +193,7 @@
       "type": "ds.search",
       "name": "ds_audit_review",
       "options": {
-        "query": "index=wd2l_audit event IN (start, stop, config_changed, state_reset, replay_run, debug_toggled, audit_failure, audit_verify, loss_accepted) | sort 0 - _time | head 50 | table _time host component event outcome actor reason level stream count"
+        "query": "index=wd2l_audit event IN (start, stop, config_changed, state_reset, replay_run, debug_toggled, audit_failure, audit_verify, loss_accepted) | sort 0 - _time | head 50 | eval host=mvindex(host,0) | table _time host component event outcome actor reason level stream count"
       }
     }
   },
@@ -543,7 +543,7 @@
     "type": "absolute",
     "options": {
       "width": 1440,
-      "height": 1946,
+      "height": 2656,
       "backgroundColor": "#f4f5f7"
     },
     "globalInputs": [
@@ -557,7 +557,7 @@
           "x": 16,
           "y": 72,
           "w": 560,
-          "h": 80
+          "h": 72
         }
       },
       {
@@ -565,9 +565,9 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 152,
+          "y": 144,
           "w": 560,
-          "h": 80
+          "h": 152
         }
       },
       {
@@ -577,7 +577,7 @@
           "x": 592,
           "y": 72,
           "w": 160,
-          "h": 160
+          "h": 224
         }
       },
       {
@@ -587,7 +587,7 @@
           "x": 768,
           "y": 72,
           "w": 144,
-          "h": 160
+          "h": 224
         }
       },
       {
@@ -597,7 +597,7 @@
           "x": 928,
           "y": 72,
           "w": 200,
-          "h": 160
+          "h": 224
         }
       },
       {
@@ -607,7 +607,7 @@
           "x": 1144,
           "y": 72,
           "w": 128,
-          "h": 160
+          "h": 224
         }
       },
       {
@@ -617,7 +617,7 @@
           "x": 1288,
           "y": 72,
           "w": 136,
-          "h": 160
+          "h": 224
         }
       },
       {
@@ -625,7 +625,7 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 248,
+          "y": 312,
           "w": 1408,
           "h": 160
         }
@@ -635,7 +635,7 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 424,
+          "y": 488,
           "w": 1408,
           "h": 240
         }
@@ -645,7 +645,7 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 680,
+          "y": 744,
           "w": 696,
           "h": 200
         }
@@ -655,7 +655,7 @@
         "type": "block",
         "position": {
           "x": 728,
-          "y": 680,
+          "y": 744,
           "w": 696,
           "h": 200
         }
@@ -665,7 +665,7 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 896,
+          "y": 960,
           "w": 1408,
           "h": 200
         }
@@ -675,9 +675,9 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 1112,
+          "y": 1176,
           "w": 1408,
-          "h": 200
+          "h": 280
         }
       },
       {
@@ -685,9 +685,9 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 1328,
+          "y": 1472,
           "w": 1408,
-          "h": 160
+          "h": 240
         }
       },
       {
@@ -695,59 +695,59 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 1504,
-          "w": 218,
-          "h": 240
+          "y": 1728,
+          "w": 458,
+          "h": 300
         }
       },
       {
         "item": "viz_d_sender",
         "type": "block",
         "position": {
-          "x": 254,
-          "y": 1504,
-          "w": 218,
-          "h": 240
+          "x": 491,
+          "y": 1728,
+          "w": 458,
+          "h": 300
         }
       },
       {
         "item": "viz_d_boundary",
         "type": "block",
         "position": {
-          "x": 492,
-          "y": 1504,
-          "w": 218,
-          "h": 240
+          "x": 966,
+          "y": 1728,
+          "w": 458,
+          "h": 300
         }
       },
       {
         "item": "viz_d_capture",
         "type": "block",
         "position": {
-          "x": 730,
-          "y": 1504,
-          "w": 218,
-          "h": 240
+          "x": 16,
+          "y": 2044,
+          "w": 458,
+          "h": 300
         }
       },
       {
         "item": "viz_d_receiver",
         "type": "block",
         "position": {
-          "x": 968,
-          "y": 1504,
-          "w": 218,
-          "h": 240
+          "x": 491,
+          "y": 2044,
+          "w": 458,
+          "h": 300
         }
       },
       {
         "item": "viz_d_siem",
         "type": "block",
         "position": {
-          "x": 1206,
-          "y": 1504,
-          "w": 218,
-          "h": 240
+          "x": 966,
+          "y": 2044,
+          "w": 458,
+          "h": 300
         }
       },
       {
@@ -755,9 +755,9 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 1760,
+          "y": 2360,
           "w": 1408,
-          "h": 170
+          "h": 280
         }
       }
     ]
