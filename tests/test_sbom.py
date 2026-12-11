@@ -357,6 +357,29 @@ def test_a_real_file_without_a_sha256_in_wd2l_s_directory_is_both_gaps(tmp_path)
                     "in wd2l's directory but not in its RECORD: /%s/wd2l/added.py" % SITE]
 
 
+def link_gaps(tmp_path, name):
+    """The gaps with one more link in the image, held by the image as Syft 1.57 records it."""
+    dist_info, rec = en.record(make_wheel(tmp_path / "wd2l-9.9.0-py3-none-any.whl"))
+    doc = syft_spdx()
+    add_file(doc, spdx_file(name))
+    types = en.entry_types(syft_json(doc))
+    types[name] = "SymbolicLink"
+    _, gaps = en.complete_spdx(doc, types, dist_info, rec, "amd64", REPO_URL)
+    assert name not in by_name(doc)                 # dropped from the SBOM either way
+    return gaps
+
+
+@pytest.mark.parametrize("rel", ["wd2l/added.py", "wd2l/sub/added.so", DIST + "/added"])
+def test_a_link_in_wd2l_s_directory_is_a_gap(tmp_path, rel):
+    # #342: a wheel installs no links, and an import follows one.
+    assert link_gaps(tmp_path, SITE + "/" + rel) == ["a link in wd2l's directory: /%s/%s" % (SITE, rel)]
+
+
+@pytest.mark.parametrize("name", ["usr/bin/python", SITE + "/other/added.py", SITE + "/added.py"])
+def test_a_link_outside_wd2l_s_directory_is_left_alone(tmp_path, name):
+    assert link_gaps(tmp_path, name) == []
+
+
 def test_an_entry_syft_s_json_does_not_name_is_not_taken_for_a_directory(tmp_path):
     dist_info, rec = en.record(make_wheel(tmp_path / "wd2l-9.9.0-py3-none-any.whl"))
     doc = syft_spdx()

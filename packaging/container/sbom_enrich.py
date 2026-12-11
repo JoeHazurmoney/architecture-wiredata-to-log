@@ -16,6 +16,7 @@
   does. Those entries are dropped, and the image's verification code is recomputed. SPDX doesn't
   say what an entry is, so --syft (Syft's own JSON of the same scan) does: an entry without a
   SHA-256 that isn't a directory or a link fails the run.
+  A link in wd2l's own directory fails the run too: a wheel installs none.
 
 The SPDX document namespace becomes the repository's, with the version, platform and digest,
 instead of Syft's, with a random UUID.
@@ -180,6 +181,7 @@ def complete_spdx(doc: Dict[str, Any], types: Dict[str, str], dist_info: str, re
                | {r["relatedSpdxElement"] for r in rels if not held_by_the_image(r)})
     keep: List[Dict[str, Any]] = []
     dropped: Set[str] = set()
+    links: List[str] = []       # the links dropped, for the check of wd2l's own directory
     for f in doc.get("files") or []:
         name = f.get("fileName", "?")
         if checksum_of(f, "SHA256"):
@@ -192,6 +194,8 @@ def complete_spdx(doc: Dict[str, Any], types: Dict[str, str], dist_info: str, re
             gaps.append("a directory or link has a relationship of its own: " + name)
         else:
             dropped.add(f["SPDXID"])
+            if types.get(name.lstrip("/")) == "SymbolicLink":
+                links.append(name.lstrip("/"))
     doc["files"] = keep
     rels[:] = [r for r in rels if r["relatedSpdxElement"] not in dropped]
     done.append("dropped %d entries without a SHA-256 (directories and links)" % len(dropped))
@@ -269,6 +273,11 @@ def complete_spdx(doc: Dict[str, Any], types: Dict[str, str], dist_info: str, re
                     mine[name] = f
                 else:
                     gaps.append("in wd2l's directory but not in its RECORD: /" + name)
+        # A wheel installs no links (#342): one here was added later, and an import follows it.
+        for name in sorted(links):
+            rel = name[len(site) + 1:] if name.startswith(site + "/") else ""
+            if rel.startswith(dist_info + "/") or rel.split("/")[0] in tops:
+                gaps.append("a link in wd2l's directory: /" + name)
         added = 0
         for f in mine.values():
             if f["SPDXID"] not in owned:
