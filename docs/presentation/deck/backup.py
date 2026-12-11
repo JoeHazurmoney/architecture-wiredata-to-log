@@ -1,13 +1,14 @@
-"""The divider and the 13 backup slides (B1 to B13), with their speaker notes.
+"""The divider and the 15 backup slides (B1 to B15), with their speaker notes.
 
 Each backup slide supports one core slide and still follows the deck's rules: one idea,
 a headline, at most five bullets and a visual. B11 (the glossary) supports no single slide.
-B1 to B10 sit in the order of the core slide they support. B12 and B13 were added after
+B1 to B10 sit in the order of the core slide they support. B12 to B15 were added after
 the glossary, so the older slide numbers did not move.
 """
 from pathlib import Path
 
 from PIL import Image
+from pptx.enum.text import MSO_ANCHOR
 from pptx.util import Inches, Pt
 
 from deck import diagrams
@@ -24,6 +25,7 @@ from deck.primitives import (
 from deck.theme import (
     COLORS,
     CONTENT_W_IN,
+    FONT_SEMIBOLD,
     FULL_BOX,
     MARGIN_IN,
     VISUAL_BOX,
@@ -361,6 +363,7 @@ Takeaway: Every term in the talk has a plain meaning, and they are all here.
             ["Heartbeat", "A small packet, every second, naming the last number sent"],
             ["Gap", "A range of event numbers that did not arrive"],
             ["Replay", "Reading saved packets again to fill a gap"],
+            ["Accepted loss", "A gap recorded as permanent, counted apart from new loss"],
         ],
         Box(FULL_BOX.left, FULL_BOX.top, FULL_BOX.width, 4.6),
         col_widths=[1.2, 4.6],
@@ -407,8 +410,70 @@ Takeaway: The SIEM shows where each log came from, not which server relayed it.
               caption="The lab SIEM's search and its results, 2026-12-10")
 
 
+def b14(prs) -> None:
+    notes = """
+This backs up slide 17. Some gaps can never be filled, because no replay can bring them back.
+The 523 on slide 17 is that kind. On 2026-12-11 we accepted it as lost.
+Open gap events went from 523 to 0, and Reconciliation went from RED to OK. Our other receiver went from 120 to 0.
+With two receivers, that gap tile shows only the one that reported last.
+Nothing was deleted, and no restart was needed.
+The streams still show as not balanced in their records. A new gap is open again, and turns the tiles red.
+
+Takeaway: Accepting an old loss clears the way to see a new one.
+"""
+    slide = _new(prs, 14, 17, "Once a loss is accepted, the red tiles turn green", notes)
+    # One strip of tiles above the other, each with its name on the left.
+    label_w, gap = 1.6, 0.16
+    strips = [("Before", _img("accept-before-tiles.png")), ("After", _img("accept-after-tiles.png"))]
+    strip_h = (FULL_BOX.height - gap - CAPTION_H_IN) / len(strips)
+    for i, (label, path) in enumerate(strips):
+        top = FULL_BOX.top + i * (strip_h + gap)
+        text = _textbox(slide, Box(FULL_BOX.left, top, label_w, strip_h), f"label-{label.lower()}")
+        text.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+        run = text.text_frame.paragraphs[0].add_run()
+        run.text = label
+        _style_run(run, 24, COLORS["navy"], FONT_SEMIBOLD)
+        last = i == len(strips) - 1
+        add_image(slide, path,
+                  Box(FULL_BOX.left + label_w, top, FULL_BOX.width - label_w,
+                      strip_h + (CAPTION_H_IN if last else 0)),
+                  caption="The lab dashboard's top tiles, 2026-12-11" if last else None)
+
+
+def b15(prs) -> None:
+    notes = """
+This backs up slide 16. When a gap can't be filled, an operator accepts the loss with one command on the receiver.
+It needs the stream and a reason, and the receiver keeps running.
+Each acceptance leaves an audit record: the stream, how many events, why, and who.
+The operator name is only what was typed. On a container host, the actor column shows the receiver's own account.
+These four records add up to the 523 on the slide before.
+The gap records stay. The stream still shows as not balanced, now marked as all accepted.
+
+Takeaway: A loss is accepted on the record, never erased.
+"""
+    slide = _new(prs, 15, 16, "One command accepts the loss, and leaves a record", notes)
+    add_terminal(slide, [
+        "$ sudo podman exec wd2l-receiver wd2l-receiver accept-loss --stream 3033f78a1782aae8 \\",
+        "    --reason \"Old lab stream with a permanent gap; loss accepted by the owner on 2026-12-11\" \\",
+        "    --operator Joe",
+        "accepted 511 events of stream 3033f78a1782aae8 as lost",
+    ], Box(FULL_BOX.left, FULL_BOX.top, FULL_BOX.width, 1.7),
+        title="Lab receiver wd2l-recv, 2026-12-11 05:36:43 UTC")
+    # Two strips of one screenshot, stacked: the column names, then four of the records.
+    strips = [_img("accept-record-header.png"), _img("accept-record-rows.png")]
+    heights = []
+    for path in strips:
+        with Image.open(path) as image:
+            heights.append(FULL_BOX.width * image.height / image.width)
+    top = FULL_BOX.top + FULL_BOX.height - sum(heights) - CAPTION_H_IN
+    add_image(slide, strips[0], Box(FULL_BOX.left, top, FULL_BOX.width, heights[0]))
+    add_image(slide, strips[1],
+              Box(FULL_BOX.left, top + heights[0], FULL_BOX.width, heights[1] + CAPTION_H_IN),
+              caption="The audit records for the 523 events, as searched in the lab's SIEM")
+
+
 def build_backup(prs) -> None:
     """Add the divider and the backup slides, in order."""
     divider(prs)
-    for build in (b01, b02, b03, b04, b05, b06, b07, b08, b09, b10, b11, b12, b13):
+    for build in (b01, b02, b03, b04, b05, b06, b07, b08, b09, b10, b11, b12, b13, b14, b15):
         build(prs)
