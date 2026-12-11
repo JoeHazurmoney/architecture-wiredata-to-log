@@ -113,3 +113,10 @@ def test_json_parsing_for_every_wd2l_sourcetype():
     props = conf("props.conf")
     for st in ("wd2l:health", "wd2l:audit", "wd2l:sender:audit", "wd2l:sender:health"):
         assert props[st]["KV_MODE"] == "json"
+
+
+def test_events_lost_counts_each_gap_once():
+    """A health record's host can hold the same name twice. `stats ... by host` then counts
+    the record once for each copy, which doubled lost_events on real hosts."""
+    search = conf("savedsearches.conf")["WD2L - Events lost in transfer"]["search"]
+    assert search.index("host=mvindex(host, 0)") < search.index("| stats sum(count) as lost_events")

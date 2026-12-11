@@ -130,8 +130,8 @@ index=wd2l sourcetype=wd2l:health type=reconcile earliest=-1h
 
 On the dashboard:
 
-- Open gap events drops. With several receivers, that tile reads only one of them, so trust the search.
-- Reconciliation turns `OK` when every other stream balances. The tile shows `OK`, `RED` or `UNKNOWN`, never a count.
+- Open gap events drops. The tile adds up every receiver.
+- Reconciliation turns `OK` when every other stream balances. Under the state, the tile counts the balanced and the accepted streams.
 - The "Reconciliation by stream" table shows which streams are accepted.
 
 To see who asked:
