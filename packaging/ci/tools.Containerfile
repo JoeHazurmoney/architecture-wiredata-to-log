@@ -3,7 +3,7 @@
 #   packaging/ci/pin-images.sh packaging/ci/tools.Containerfile
 FROM registry.access.redhat.com/hi/cosign:3@sha256:b093a3ec46fab423d25333ca1a9466ccf21799c94008eaf1b9fdbd23e7ee25a2 AS cosign
 FROM registry.access.redhat.com/hi/grype:0.122@sha256:0fc1e0fc94d38fa75894c2f103f52146f560aab7eb304386fe25fa2c52b6d215 AS grype
-FROM registry.access.redhat.com/hi/oras:1.3@sha256:df2ad9b0dbd12b8cec46efe6977691e7894b65b5ac8ee5df66af30b06ba2783a AS oras
+FROM registry.access.redhat.com/hi/oras:1.4@sha256:de4ff632d791a25c949f562d2ec02f777e218b4d56054e2934e4e5cf49db49af AS oras
 FROM docker.io/anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a AS syft
 FROM docker.io/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 AS trivy
 FROM docker.io/hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d AS hadolint
