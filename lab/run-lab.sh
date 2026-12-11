@@ -471,6 +471,9 @@ else
   ALLOW=()
   # Loss and the receiver's own downtime leave not_received gaps: rule 9, by design (#133).
   if [ -n "$LOSS" ] || [ "$OUTAGE" = 1 ]; then ALLOW+=(--allow-rule 9); fi
+  # With --loss the receiver stays up after the sender's clean stop, while the loss is accepted.
+  # Past --hb-timeout (5 s) it then says "the sender stopped cleanly": rule 2, and true (#344).
+  if [ -n "$LOSS" ]; then ALLOW+=(--allow-rule 2); fi
   python3 "$HERE/check_fault.py" "$OUT/received/health.jsonl" --none "${ALLOW[@]}" || RC=1
 fi
 if [ ${#FILES[@]} -gt 0 ]; then
