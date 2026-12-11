@@ -91,7 +91,7 @@ Which enclave may be the more sensitive one is set by the direction rule in the 
 ### A release manager
 
 1. [Releasing](supply-chain/releasing.md): how a release is built, cut, checked and brought into an enclave.
-2. [Release notes](releases/): one page per release. The latest is [1.4.0](releases/1.4.0.md).
+2. [Release notes](releases/): one page per release. The latest is [1.4.1](releases/1.4.1.md).
 3. [Supply-chain security](supply-chain/supply-chain-security.md): what each release proves, and how to check it.
 4. [Upgrade the sender and receiver](runbooks/upgrade-the-sender-and-receiver.md) and [Roll back an upgrade](runbooks/roll-back-an-upgrade.md): what sites do with a release.
 5. [Decision records](decisions/): ADR-0004 to ADR-0011 cover the image, Quadlet, signing, provenance, the manifest, SBOMs and scanners.
