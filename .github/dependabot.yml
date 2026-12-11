@@ -71,3 +71,5 @@ updates:
         versions: [">=1.7"]
       - dependency-name: iniconfig
         versions: [">=2.2"]
+      - dependency-name: packaging
+        versions: [">=26.4"]
