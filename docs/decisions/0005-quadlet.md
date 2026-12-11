@@ -122,9 +122,9 @@ flowchart LR
 * **Harder:**
   * **Signals.** An operator's `podman kill --signal USR1` shows as pid 0 inside the container.
     The host's auditd records who ran it.
-  * **User names.** Audit records name the user only if the container can see the host's
+  * **User names.** Audit records name the user only if the container can read the host's
     `/etc/passwd`. The units mount `/etc/passwd` and `/etc/group` read-only and run as
-    `User=wd2l`.
+    `User=wd2l`. SELinux can still stop the read; the record then has the number alone.
   * **SELinux.** The shared directories (`/var/lib/wd2l`, `/var/log/wd2l`) are mounted with
     `:z`, because host tcpdump and the audit seal timer use them too.
   * **Podman version.** It needs Podman 4.4 or later.

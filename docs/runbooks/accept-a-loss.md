@@ -138,7 +138,8 @@ To see who asked:
 
 - `actor` is not a person. It is root on a native host, and the receiver's user on a container host.
 - `login_auid_reported` is the user id you logged in with. `operator_self_declared` is what you typed after `--operator`.
-- A name beside an id may show as `?`. On that host, `getent passwd <id>` gives the name.
+- A container may show an id with no name, such as `uid=995`. On that host, `getent passwd <id>` gives the name.
+- Records from 1.5.0rc1 and earlier show such an id as `uid=995(?)`.
 
 The audit trail also holds each `loss_accepted` record. An auditor can list them on the receiver host. The same command serves both install types, because the RPM puts the tool on the host.
 
