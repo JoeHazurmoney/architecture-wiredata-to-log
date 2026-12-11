@@ -10,11 +10,11 @@ import time
 import pytest
 
 from wd2l import accept, audit as auditlog
-from wd2l import receiver, wire
+from wd2l import hostinfo, receiver, wire
 from wd2l.receiver import Receiver
 from wd2l.sender import Sender
 
-from helpers import FakeSock, MemOutput, eth, read_audit, write_pcap
+from helpers import FakeSock, MemOutput, eth, no_user_names, read_audit, write_pcap
 
 WHY = "re-sent from Enclave 1, ticket 42"
 
@@ -100,10 +100,21 @@ def test_the_acceptance_is_audited_with_who_what_and_why(tmp_path):
     assert x["outcome"] == "success" and x["stream"] == sid and x["reason"] == WHY
     assert x["ranges"] == [[5, 6], [9, 9]] and x["count"] == 3
     # The request file's owner, which the kernel vouches for; the typed name is only a claim.
-    assert x["actor"].startswith("uid=%d(" % os.getuid())
+    assert x["actor"] == hostinfo.id_label("uid", os.getuid())
     assert x["operator_self_declared"] == "Joe"
     assert [h["count"] for h in out.kinds("loss_accepted")] == [3]      # operators see it too
     assert [y["event"] for y in out.audits if y["event"] == "loss_accepted"] == ["loss_accepted"]
+
+
+def test_users_with_no_name_are_audited_by_number(tmp_path, monkeypatch):
+    """#353: what a container writes when it can't read the host's user list."""
+    r, out, a, s, _, sid = lossy(tmp_path)
+    no_user_names(monkeypatch)
+    raw_request(tmp_path, {"stream": sid, "reason": WHY, "auid": 1001})
+    r.tick(4)
+    [x] = events(a, "loss_accepted")
+    assert x["outcome"] == "success"
+    assert (x["actor"], x["login_auid_reported"]) == ("uid=%d" % os.getuid(), "auid=1001")
 
 
 def test_it_survives_a_restart_and_a_rollback_still_sees_the_gap(tmp_path):
@@ -328,7 +339,7 @@ def test_a_request_from_another_user_is_refused(tmp_path, monkeypatch):
         monkeypatch.setattr(accept.os, "geteuid", lambda: other + 1)
     r.tick(4)
     [x] = events(a, "loss_accepted")
-    assert x["outcome"] == "failure" and x["actor"].startswith("uid=%d(" % other)
+    assert x["outcome"] == "failure" and x["actor"] == hostinfo.id_label("uid", other)
     assert "only root and the receiver's user may ask" in x["error"]
     assert r.streams[s.stream_id].gaps.r == [[5, 5]]
 
