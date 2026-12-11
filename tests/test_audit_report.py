@@ -274,3 +274,34 @@ def test_nonexistent_dir_returns_two(capsys):
 def test_nonexistent_export_file_returns_two(capsys):
     code = audit_report.main(["verify", "--export", "/nonexistent.json"])
     assert code == 2
+
+
+def test_accepted_lists_every_acceptance(tmp_path, capsys):
+    """#259: the review sees each accepted loss, from the files or a SIEM export."""
+    e1, e2 = make(tmp_path)
+    rcv = trail(tmp_path, "rx01", "receiver", 2, 1791158400.0 + 86400)
+    rcv.write("loss_accepted", "success", stream="ab", ranges=[[3, 3], [7, 9]], count=4,
+              reason="re-sent, ticket 42", actor="uid=0(root)", operator_self_declared="Joe")
+    rcv.write("loss_accepted", "failure", stream="cd", reason="refused: unknown stream")
+    rcv.close()
+    code, out = run(capsys, ["accepted", "--dir", e2])
+    [row] = json.loads(out)                                 # a refused request isn't one
+    assert code == 0 and (row["stream"], row["count"], row["ranges"]) == ("ab", 4, [[3, 3], [7, 9]])
+    assert (row["actor"], row["operator_self_declared"], row["reason"]) == \
+        ("uid=0(root)", "Joe", "re-sent, ticket 42")
+    splunk_export(str(tmp_path / "e.json"), read_audit(e2))
+    code, out = run(capsys, ["accepted", "--export", str(tmp_path / "e.json"), "--format", "csv"])
+    [row] = list(csv.DictReader(io.StringIO(out)))
+    assert code == 0 and row["ranges"] == "3-3 7-9" and row["host"] == "rx01"
+    code, out = run(capsys, ["accepted", "--dir", e2, "--until", "2026-10-05"])
+    assert json.loads(out) == []
+
+
+def test_reconcile_report_carries_the_accepted_count(tmp_path, capsys):
+    rcv = trail(tmp_path, "rx02", "receiver", 2, 1791158400.0)
+    rcv.write("reconcile", "failure", stream="ab", cut=10, events_delivered=9, gaps_open=0,
+              gaps_accepted=1, all_gaps_accepted=True, balanced=False)
+    rcv.close()
+    code, out = run(capsys, ["reconcile", "--dir", str(tmp_path / "rx02")])
+    [row] = json.loads(out)
+    assert (row["gaps_accepted"], row["all_gaps_accepted"], row["balanced"]) == (1, True, False)

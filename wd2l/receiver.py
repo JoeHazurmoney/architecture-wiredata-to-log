@@ -4,6 +4,8 @@
         -> wd2l-receiver --live cap0      (or --pcap files from the capture archive)
         -> SIEM (HTTP event collector) and/or JSONL files, plus wd2l:health records (gaps, heartbeats, counters)
 
+    wd2l-receiver accept-loss --help     record that a stream's loss is permanent (wd2l/accept.py)
+
 Everything arriving on the wire is treated as untrusted: sizes are capped, reassembly
 memory is capped, anything malformed is counted and dropped.
 
@@ -21,12 +23,13 @@ import os
 import platform
 import re
 import signal
+import sys
 import time
 import urllib.parse
 from collections import OrderedDict, deque
 from typing import Any, Callable, Deque, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-from . import __version__, cli, fault, hostinfo, logsetup, packets, wire
+from . import __version__, accept, cli, fault, hostinfo, logsetup, packets, wire
 from . import audit as auditlog
 from .audit import Summarizer
 from .outputs import NOWHERE, FileOutput, HecOutput, MultiOutput, Output
@@ -43,6 +46,9 @@ OFFSET_MIN_READINGS = 3
 MAX_STREAMS = 1000
 MAX_RETIRED = 10000
 MAX_REASONS = 32
+# Ranges in one loss_accepted record. A bigger one is split: the audit log finds where its chain
+# stands in the last 1 MiB of a file, so a record must stay far smaller than that.
+MAX_AUDIT_RANGES = 1000
 STATE_VERSION = 2
 RX_TIME_FIELD = "wd2l_rx_time"
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -53,7 +59,7 @@ HEX64 = re.compile(r"[0-9a-f]{64}")
 AUDITED_HEALTH = {"stream_start": "info", "stream_end": "success",
                   "stream_lost": "failure", "stream_missing": "failure",
                   "sender_boot_reset": "failure", "stream_evicted": "failure",
-                  "gaps_forgotten": "failure"}
+                  "gaps_forgotten": "failure", "loss_accepted": "success"}
 SUMMARY_OUTCOME = {"gap": "failure", "gap_filled": "success"}
 # Counters whose growth is written once a minute as boundary_anomaly / output_failure.
 BOUNDARY_COUNTERS = ("other_packets", "bad_frames", "bad_events", "digest_mismatch",
@@ -81,6 +87,39 @@ def from_ranges(ranges: Iterable[Sequence[int]]) -> List[int]:
 
 # ---------------------------------------------------------------- range bookkeeping
 
+def merge_ranges(ranges: Iterable[Sequence[int]]) -> List[List[int]]:
+    """Sorted, with overlapping and touching ranges joined."""
+    out: List[List[int]] = []
+    for a, b in sorted((int(a), int(b)) for a, b in ranges):
+        if out and a <= out[-1][1] + 1:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return out
+
+
+def split_ranges(have: Sequence[Sequence[int]], want: Sequence[Sequence[int]]
+                 ) -> Tuple[List[List[int]], List[List[int]]]:
+    """(the numbers of `have` that are in `want`, the rest). Both sorted and non-overlapping."""
+    inside: List[List[int]] = []
+    outside: List[List[int]] = []
+    j = 0
+    for a, b in have:
+        while j < len(want) and want[j][1] < a:
+            j += 1
+        k = j
+        while k < len(want) and want[k][0] <= b:
+            lo, hi = max(a, want[k][0]), min(b, want[k][1])
+            if a < lo:
+                outside.append([a, lo - 1])
+            inside.append([lo, hi])
+            a = hi + 1
+            k += 1
+        if a <= b:
+            outside.append([a, b])
+    return inside, outside
+
+
 class RangeSet:
     """Sorted, non-overlapping inclusive [start, end] ranges of sequence numbers."""
 
@@ -89,15 +128,7 @@ class RangeSet:
         self.forgotten = 0
 
     def add(self, a: int, b: int) -> None:
-        self.r.append([a, b])
-        self.r.sort()
-        merged: List[List[int]] = []
-        for x in self.r:
-            if merged and x[0] <= merged[-1][1] + 1:
-                merged[-1][1] = max(merged[-1][1], x[1])
-            else:
-                merged.append(x)
-        self.r = merged
+        self.r = merge_ranges(self.r + [[a, b]])
         while len(self.r) > MAX_GAP_RANGES:
             a0, b0 = self.r.pop(0)
             self.forgotten += b0 - a0 + 1
@@ -118,6 +149,10 @@ class RangeSet:
     def __contains__(self, s: int) -> bool:
         return self._find(s) >= 0
 
+    def overlaps(self, a: int, b: int) -> bool:
+        i = bisect.bisect_right(self.r, [b, float("inf")]) - 1
+        return i >= 0 and self.r[i][1] >= a
+
     def count(self) -> int:
         return sum(b - a + 1 for a, b in self.r)
 
@@ -133,6 +168,9 @@ class StreamTracker:
     was sent. It becomes a gap when it has been overtaken for longer than the gap window.
     marks holds (known, time) each time known grew, so the moment any missing number was
     first overtaken is the time of the first mark whose known >= it.
+
+    gaps are the open ones. An operator can move them to accepted (#259): still missing, still
+    filled by a replay, but no longer open. The two never overlap.
     """
 
     def __init__(self, stream_id: int, first_seen: float):
@@ -142,6 +180,9 @@ class StreamTracker:
         self.known = 0
         self.marks: Deque[Tuple[int, float]] = deque()
         self.gaps = RangeSet()
+        self.accepted = RangeSet()   # grows only by an operator's hand, so it needs no cap
+        self.accepted_forgotten = 0   # of gaps.forgotten, how many are accepted
+        self.written_accept = (False, 0)   # (all gaps accepted, count) last recorded
         self.first_seen = first_seen
         self.last_seen = first_seen
         self.last_hb: Optional[float] = None   # when its latest heartbeat arrived
@@ -160,8 +201,46 @@ class StreamTracker:
 
     def needed(self, seq: int) -> bool:
         if seq < self.lo:
-            return seq in self.gaps
+            return seq in self.gaps or seq in self.accepted
         return seq not in self.above
+
+    def accept(self, wanted: Optional[List[List[int]]]) -> Tuple[List[List[int]], int]:
+        """Accept the loss of every open gap, or of those inside `wanted`. Returns the ranges
+        accepted, and how many events past the range cap (no longer tracked) went with them."""
+        forgotten = 0
+        if wanted is None:
+            forgotten = self.gaps.forgotten - self.accepted_forgotten
+            if not self.gaps.r and not forgotten:
+                raise ValueError("no open gap in this stream")
+            taken, self.gaps.r = self.gaps.r, []
+            self.accepted_forgotten = self.gaps.forgotten
+        else:
+            for a, b in wanted:
+                if not self.gaps.overlaps(a, b):
+                    raise ValueError("no open gap in range %d-%d" % (a, b))
+            taken, self.gaps.r = split_ranges(self.gaps.r, merge_ranges(wanted))
+        self.accepted.r = merge_ranges(self.accepted.r + taken)
+        return taken, forgotten
+
+    def accepted_count(self) -> int:
+        return self.accepted.count() + self.accepted_forgotten
+
+    def all_gaps_accepted(self) -> bool:
+        """Every gap left is accepted, and if the stream doesn't balance, an accepted one lies at
+        or below the compared cut: a gap above it explains nothing about the mismatch."""
+        if self.gaps.r or self.gaps.forgotten > self.accepted_forgotten or not self.accepted_count():
+            return False
+        last = self.rc.last
+        return bool(last is None or last["balanced"] or self.accepted_forgotten
+                    or self.accepted.r[0][0] <= last["cut"])
+
+    def unexplained(self) -> bool:
+        """Doesn't balance, and no gap, open, forgotten or accepted, accounts for it. That is an
+        incident, which must stay in view."""
+        last = self.rc.last
+        return bool(last and not last["balanced"] and not self.gaps.r
+                    and self.gaps.forgotten <= self.accepted_forgotten
+                    and not self.all_gaps_accepted())
 
     def _advance(self) -> None:
         while self.lo in self.above:
@@ -177,13 +256,18 @@ class StreamTracker:
                 self.marks.append((seq, now))
 
     def on_event(self, seq: int, now: float) -> str:
-        """Record a completed event. Returns "new", "late" (filled a declared gap) or "dup"."""
+        """Record a completed event. Returns "new", "late" (filled a declared gap), "accepted"
+        (filled a gap whose loss had been accepted) or "dup"."""
         self.last_seen = now
         if seq < self.lo:
-            if not self.gaps.remove(seq):
+            if self.gaps.remove(seq):
+                res = "late"
+            elif self.accepted.remove(seq):
+                res = "accepted"
+            else:
                 return "dup"
             self.delivered += 1
-            return "late"
+            return res
         if seq in self.above:
             return "dup"
         self.above.add(seq)
@@ -210,7 +294,7 @@ class StreamTracker:
         lost: set = set()
         for s in seqs:
             if s < self.lo:
-                if s not in self.gaps:
+                if s not in self.gaps and s not in self.accepted:
                     lost.add(s)
             elif s in self.above:
                 self.above.discard(s)
@@ -249,8 +333,16 @@ class StreamTracker:
         return declared
 
     def to_json(self) -> Dict[str, Any]:
-        return {"lo": self.lo, "above": sorted(self.above), "known": self.known,
-                "marks": list(self.marks), "gaps": self.gaps.r,
+        # "gaps" is every missing number, accepted ones too: a release without acceptance, after a
+        # rollback, then reads them as open and never as delivered.
+        extra: Dict[str, Any] = {}
+        if self.accepted.r:
+            extra["accepted"] = self.accepted.r
+        if self.accepted_forgotten:
+            extra["accepted_forgotten"] = self.accepted_forgotten
+        return {**extra, "lo": self.lo, "above": sorted(self.above), "known": self.known,
+                "marks": list(self.marks),
+                "gaps": merge_ranges(self.gaps.r + self.accepted.r),
                 "gaps_forgotten": self.gaps.forgotten, "forgotten_reported": self.forgotten_reported,
                 "first_seen": self.first_seen,
                 "last_seen": self.last_seen, "last_hb": self.last_hb, "final": self.final,
@@ -267,8 +359,10 @@ class StreamTracker:
         # Marks from before a restart have been overtaken for longer than any gap window, and
         # their times came from another run's clock. Time 0 makes them due right away.
         t.marks = deque((int(a), 0.0) for a, _ in d.get("marks", []))
-        t.gaps = RangeSet(d.get("gaps", []))
+        t.accepted = RangeSet(merge_ranges(d.get("accepted", [])))
+        t.gaps = RangeSet(split_ranges(d.get("gaps", []), t.accepted.r)[1])
         t.gaps.forgotten = int(d.get("gaps_forgotten", 0))
+        t.accepted_forgotten = int(d.get("accepted_forgotten", 0))
         t.forgotten_reported = bool(d.get("forgotten_reported", False))
         t.last_seen = float(d.get("last_seen", 0))
         t.final = bool(d.get("final", False))
@@ -414,7 +508,7 @@ class Receiver:
                  fault_interval: float = 0.0, fault_window: float = 60.0,
                  input_flat_after: float = 300.0, backlog_alarm_bytes: int = 1 << 20,
                  archive_stale_after: float = 15.0, max_skew_s: float = hostinfo.MAX_SKEW_S,
-                 max_stratum: int = hostinfo.MAX_STRATUM):
+                 max_stratum: int = hostinfo.MAX_STRATUM, accept_requests: bool = True):
         """`now` passed to handle_frame/tick drives every timer. Live capture passes a steady
         clock (immune to clock steps); pcap replay passes packet timestamps. `record_clock`,
         if given, supplies the wall-clock `time` written into health records, each event's
@@ -491,10 +585,19 @@ class Receiver:
         self.last_packet: Optional[float] = None   # any frame on the capture NIC
         self.sample_packet: Optional[float] = None  # last_packet when the sample was taken
         self.last_wd2l: Optional[float] = None     # a valid wd2l frame
+        self.requests: Optional[str] = None        # accept-loss requests (wd2l/accept.py)
+        self.last_requests: Optional[float] = None
+        self.stuck_requests: Set[str] = set()      # answered, but they couldn't be removed
         if state_path and os.path.exists(state_path):
             self._load_state()
         elif state_path and audit is not None:
             audit.write("state_reset", "info", path=state_path, reason="missing")
+        if state_path and accept_requests:
+            try:
+                self.requests = accept.prepare_dir(state_path)
+            except OSError as e:
+                log.warning("accept-loss is off: can't prepare %s: %s",
+                            accept.request_dir(state_path), e)
 
     # -- input
 
@@ -576,11 +679,13 @@ class Receiver:
         if res == "dup":
             self.counters["duplicates"] += 1
             return
-        if res == "late":
+        if res in ("late", "accepted"):
             t.rc.filled += 1
             self.counters["late_fills"] += 1
-            self.summary.note("gap_filled", {"stream": "%016x" % f.stream_id},
-                              seq_first=f.seq, seq_last=f.seq)
+            key: Dict[str, Any] = {"stream": "%016x" % f.stream_id}
+            if res == "accepted":
+                key["was_accepted"] = True
+            self.summary.note("gap_filled", key, seq_first=f.seq, seq_last=f.seq)
         if t.records:
             self._deliver_record(evt, f.stream_id, f.seq)
             self.dirty = True
@@ -669,7 +774,7 @@ class Receiver:
 
     def _evict(self, now: float) -> None:
         """Too many streams: drop the quietest one, preferring one with nothing left open."""
-        clean = [t for t in self.streams.values() if not t.gaps.r]
+        clean = [t for t in self.streams.values() if not t.gaps.r and not t.unexplained()]
         victim = min(clean or list(self.streams.values()), key=lambda s: s.last_seen)
         if victim.gaps.r:
             log.warning("evicting stream %016x with %d open gap events",
@@ -680,11 +785,85 @@ class Receiver:
         self._retire(victim)
 
     def _prune(self, now: float) -> None:
-        """Retire streams that are over, fully resolved and older than the archive retention."""
+        """Retire streams that are over, with nothing open and older than the archive retention.
+        One that doesn't balance for no known reason stays."""
         for t in list(self.streams.values()):
             if ((t.final or t.lost_reported) and not t.gaps.r and t.lo > t.known
-                    and now - t.last_seen > self.stream_retention):
+                    and now - t.last_seen > self.stream_retention and not t.unexplained()):
                 self._retire(t)
+
+    # -- accepted losses
+
+    def _take_requests(self, now: float) -> None:
+        """Answer what `wd2l-receiver accept-loss` left in the request directory."""
+        if self.requests is None:
+            return
+        waiting = [n for n in accept.pending(self.requests) if n not in self.stuck_requests]
+        for name in waiting[:accept.MAX_PER_PASS]:
+            path = os.path.join(self.requests, name)
+            uid = accept.owner(path)
+            if uid is None:
+                continue        # withdrawn
+            actor = hostinfo.id_label("uid", uid)
+            stream = None
+            try:
+                req = accept.read_request(path)
+                stream = req["stream"]
+                ok, message = True, self._accept_loss(req, actor, now)
+            except ValueError as e:
+                ok, message = False, str(e)
+            except Exception as e:      # a request must never stop the transfer
+                log.exception("accept-loss request failed")
+                ok, message = False, "unexpected error: %s" % type(e).__name__
+            if not ok:
+                log.warning("accept-loss refused for %s: %s", actor, message)
+                if self.audit is not None:
+                    self.audit.write("loss_accepted", "failure", actor=actor, stream=stream,
+                                     reason="refused", error=message, request=ascii(name))
+            accept.answer(path, ok, message)
+            if ok:
+                self.save_state(now=now)        # before the request goes
+            try:
+                os.unlink(path)
+            except FileNotFoundError:
+                pass
+            except OSError as e:
+                self.stuck_requests.add(name)
+                log.warning("can't remove the accept-loss request %s: %s", ascii(name), e)
+
+    def _accept_loss(self, req: Dict[str, Any], actor: str, now: float) -> str:
+        """Apply one validated request, and record who asked, what for and why."""
+        sid = int(req["stream"], 16)
+        t = self.streams.get(sid)
+        if t is None:
+            raise ValueError("unknown stream %s: it isn't tracked (a retired stream has nothing "
+                             "open)" % req["stream"])
+        taken, forgotten = t.accept(req["ranges"])
+        total = sum(b - a + 1 for a, b in taken) + forgotten
+        parts = [taken[i:i + MAX_AUDIT_RANGES]
+                 for i in range(0, len(taken), MAX_AUDIT_RANGES)] or [[]]
+        who: Dict[str, Any] = {"actor": actor, "reason": req["reason"]}
+        if req["operator"]:
+            who["operator_self_declared"] = req["operator"]
+        if req["auid"] is not None:
+            who["login_auid_reported"] = hostinfo.id_label("auid", req["auid"])
+        for i, ranges in enumerate(parts):
+            extra: Dict[str, Any] = dict(who, **self._flag(t))
+            if len(parts) > 1:
+                extra.update(part=i + 1, parts=len(parts))
+            if forgotten and i == 0:
+                extra["forgotten_accepted"] = forgotten
+            self._health_record("loss_accepted", now, stream=req["stream"], ranges=ranges,
+                                count=sum(b - a + 1 for a, b in ranges)
+                                + (forgotten if i == 0 else 0), **extra)
+        log.warning("accept-loss by %s: %d events of stream %s accepted as lost: %s",
+                    actor, total, req["stream"], req["reason"],
+                    extra={"stream": req["stream"]})
+        # Recorded at once, not at the next hour, and before the stream can retire.
+        if t.rc.enabled and not t.records and t.rc.last is not None:
+            self._reconcile_record(t, t.rc.last, now)
+        self.dirty = True
+        return "accepted %d events of stream %s as lost" % (total, req["stream"])
 
     def _heartbeat(self, t: StreamTracker, f: wire.Frame, now: float) -> None:
         try:
@@ -793,6 +972,9 @@ class Receiver:
                 self._health_record("stream_lost", now, stream="%016x" % t.stream_id,
                                     last_seq=t.known, idle_s=round(now - t.last_seen, 1),
                                     **self._flag(t))
+        if self.last_requests is None or now - self.last_requests >= 1.0:
+            self.last_requests = now
+            self._take_requests(now)
         self._prune(now)
         if self.sample_interval and (self.last_sample is None
                                      or now - self.last_sample >= self.sample_interval):
@@ -838,22 +1020,26 @@ class Receiver:
             if t.records or not t.rc.enabled:
                 continue
             t.rc.settle(pending.get(t.stream_id, set()))
-            t.rc.check(t.lo, t.gaps)
+            t.rc.check(t.lo, t.gaps, t.accepted)
             last = t.rc.last
             if last is None:
                 continue
             ended = t.final and t.lo > t.known and last["cut"] == t.known
             key = (last["cut"], last["balanced"])
-            if (ended and key != t.rc.written) or (
+            # A new gap, or a filled one, changes what an accepted stream's last record says.
+            accepted = (t.all_gaps_accepted(), t.accepted_count())
+            if accepted != t.written_accept or (ended and key != t.rc.written) or (
                     hourly and (now - t.last_seen < 3600 or not last["balanced"])):
                 self._reconcile_record(t, last, now)
 
     def _reconcile_record(self, t: StreamTracker, res: Dict[str, Any], now: float) -> None:
         """A health record for the dashboard and, when auditing, the full audit record."""
         sid = "%016x" % t.stream_id
+        accepted, all_accepted = t.accepted_count(), t.all_gaps_accepted()
         self._health_record("reconcile", now, stream=sid, cut=res["cut"],
                             balanced=res["balanced"], gaps_open=t.gaps.count(),
-                            gaps_forgotten=t.gaps.forgotten, events_delivered=t.delivered)
+                            gaps_forgotten=t.gaps.forgotten, events_delivered=t.delivered,
+                            gaps_accepted=accepted, all_gaps_accepted=all_accepted)
         if self.audit is not None:
             self.audit.write(
                 "reconcile", "success" if res["balanced"] else "failure",
@@ -861,9 +1047,11 @@ class Receiver:
                 events_sent=t.hb.get("events_sent"), events_delivered=t.delivered,
                 gaps_open=t.gaps.count(), gaps_filled=t.rc.filled,
                 gaps_forgotten=t.gaps.forgotten, last_seq=t.known,
+                gaps_accepted=accepted, all_gaps_accepted=all_accepted,
                 sender_hash=res["sender_hash"], receiver_hash=res["receiver_hash"],
                 balanced=res["balanced"])
         t.rc.written = (res["cut"], res["balanced"])
+        t.written_accept = (all_accepted, accepted)
         self.dirty = True       # saved, so a crash while idle doesn't write the record again
 
     def _newest_run(self) -> Optional[StreamTracker]:
@@ -1015,6 +1203,7 @@ class Receiver:
                 continue
             streams["%016x" % t.stream_id] = {
                 "next_seq": t.lo, "known_seq": t.known, "open_gap_events": t.gaps.count(),
+                "accepted_gap_events": t.accepted_count(),
                 "forgotten_gap_events": t.gaps.forgotten, "final": t.final, "idle_s": round(now - t.last_seen, 1), "boot": t.boot,
                 "clock_offset_s": t.clock_offset, "sender": t.hb,
                 "reconcile": ({"cut": t.rc.last["cut"], "balanced": t.rc.last["balanced"]}
@@ -1024,7 +1213,10 @@ class Receiver:
         # Flat totals so SIEM alerts don't have to dig into the per-stream map.
         live = [t for t in self.streams.values()
                 if "%016x" % t.stream_id in streams and not t.records]
+        unbalanced = [t for t in self.streams.values() if t.rc.last and not t.rc.last["balanced"]]
+        accepted = sum(1 for t in unbalanced if t.all_gaps_accepted())
         rec.update(open_gap_events=sum(t.gaps.count() for t in self.streams.values()),
+                   accepted_gap_events=sum(t.accepted_count() for t in self.streams.values()),
                    forgotten_gap_events=sum(t.gaps.forgotten for t in self.streams.values()),
                    sender_drops=sum(int(t.hb.get("sender_drops", 0)) for t in live),
                    sender_truncated=sum(int(t.hb.get("truncated", 0)) for t in live),
@@ -1032,8 +1224,7 @@ class Receiver:
                    sender_bad_input=sum(int(t.hb.get("bad_input", 0)) for t in live),
                    sender_unread_bytes=sum(int(t.hb.get("shutdown_unread_bytes", 0)) for t in live),
                    sender_events_in=sum(int(t.hb.get("events_in", 0)) for t in live),
-                   reconcile_unbalanced=sum(1 for t in self.streams.values()
-                                            if t.rc.last and not t.rc.last["balanced"]))
+                   reconcile_unbalanced=len(unbalanced) - accepted, reconcile_accepted=accepted)
         rec.update(type="health", time=round(self._wall(now), 3),
                    streams=streams, retired_streams=len(self.retired),
                    clock_offset_s=self.last_clock_offset,
@@ -1374,6 +1565,9 @@ def _stop_counters(rx: "Receiver") -> Dict[str, int]:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["accept-loss"]:
+        return accept.main(argv[1:])
     p = build_parser()
     a = p.parse_args(argv)
     if a.audit_dir and a.hec_url and not a.hec_audit_token_file:
@@ -1413,7 +1607,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
               audit=audit, audit_output=audit_out,
               config_sha256=None if a.pcap else cfg_sha,
               fault_window=a.fault_window, input_flat_after=a.input_flat_after,
-              component=component, time_quality=tq, max_stratum=a.max_stratum)
+              component=component, time_quality=tq, max_stratum=a.max_stratum,
+              accept_requests=not a.pcap)       # the live receiver answers them
     try:
         if a.pcap:
             if audit:

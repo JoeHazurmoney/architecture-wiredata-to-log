@@ -380,6 +380,18 @@ wait "$AGG_PID"
 sleep 3   # heartbeats + gap window
 kill -TERM "$TX_PID"; wait "$TX_PID" 2>/dev/null || true   # final heartbeat
 sleep 3
+ACCEPTED_OK=1
+if [ -n "$LOSS" ]; then
+  # An operator accepts the loss (docs/runbooks/accept-a-loss.md): a second process asks the
+  # running receiver, through the request directory beside its state file.
+  echo "== accepting the loss"
+  for s in $(grep '"type": "gap"' "$OUT/received/health.jsonl" |
+             grep -o '"stream": "[0-9a-f]\{16\}"' | grep -o '[0-9a-f]\{16\}' | sort -u); do
+    python3 -m wd2l.receiver accept-loss --state "$OUT/state.json" --stream "$s" \
+      --reason "lab: loss injected" || ACCEPTED_OK=0
+  done
+  grep -q '"all_gaps_accepted": true' "$OUT/received/health.jsonl" || ACCEPTED_OK=0
+fi
 kill -TERM "$RX_PID"; wait "$RX_PID" 2>/dev/null || true
 sleep 0.5
 
@@ -420,6 +432,7 @@ set +e
 python3 "$HERE/verify.py" "${VERIFY_ARGS[@]}"
 RC=$?
 set -e
+[ "$ACCEPTED_OK" = 1 ] || { echo "FAIL: the injected loss couldn't be accepted"; RC=1; }
 if [ "$OUTAGE" = 1 ]; then
   echo "(during the outage the live receiver reported $(grep -c '"type": "gap"' "$OUT/received/health.jsonl" || true) gap record(s); the archive replay filled them)"
 fi

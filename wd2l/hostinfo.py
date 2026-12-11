@@ -47,6 +47,11 @@ def _user(uid: int) -> str:
         return "?"
 
 
+def id_label(kind: str, uid: int) -> str:
+    """"uid=0(root)" or "auid=1001(jdoe)", as audit actors are written."""
+    return "%s=%d(%s)" % (kind, uid, _user(uid))
+
+
 def loginuid(proc: str = "/proc/self") -> Optional[int]:
     """The audit login uid (auid): who logged in, kept across sudo. None when unset (services)."""
     v = _read(os.path.join(proc, "loginuid"))

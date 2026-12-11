@@ -104,7 +104,7 @@ flowchart TD
 Two cases stay open for good:
 
 - **Input a crashed sender never numbered.** Up to one TCP receive buffer (256 KB by default) can be lost with no report. The aggregator's persistent queue narrows this. The events are still on the retention server, but no gap record points to them.
-- **A permanent gap.** Events lost before the capture NIC can be re-sent only under new numbers. The old stream then never balances, and its dashboard tile stays red. The `gap` records and the re-send are the evidence. Open item 7 in the [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners) offers two ways to close it.
+- **A permanent gap.** Events lost before the capture NIC can be re-sent only under new numbers. The old stream then never balances. The `gap` records and the re-send are the evidence. Its dashboard tile stays red until an operator [accepts the loss](../runbooks/accept-a-loss.md).
 
 ## Limits and open points
 

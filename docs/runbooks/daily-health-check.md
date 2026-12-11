@@ -72,7 +72,7 @@ index=wd2l sourcetype=wd2l:health type!=health earliest=-24h
 | stats count by type reason
 ```
 
-**You should see:** `open_gap_events` 0 in panel 4, and no `gap`, `stream_lost`, `stream_missing`, `sender_boot_reset`, `stream_evicted` or `gaps_forgotten` records. After a planned stop you expect `stream_end`, `stream_start`, `heartbeat_stale` and `heartbeat_restored`.
+**You should see:** `open_gap_events` 0 in panel 4 (accepted losses are not counted), and no `gap`, `stream_lost`, `stream_missing`, `sender_boot_reset`, `stream_evicted` or `gaps_forgotten` records. After a planned stop you expect `stream_end`, `stream_start`, `heartbeat_stale` and `heartbeat_restored`.
 **If not:** [Recover from an unplanned outage](recover-from-an-unplanned-outage.md) to read what was lost. Then [Replay a time window](replay-a-time-window.md) to recover it. A `gap` with `reason=not_received` and rising `kernel_drops` points at host capacity.
 
 ### 4. Check reconciliation
@@ -80,11 +80,11 @@ Panels 5 and 12. Reconciliation proves the SIEM holds exactly the events the sen
 
 ```
 index=wd2l sourcetype=wd2l:health type=reconcile earliest=-25h
-| stats latest(balanced) as balanced latest(gaps_open) as gaps_open latest(gaps_forgotten) as gaps_forgotten by stream
+| stats latest(balanced) as balanced latest(gaps_open) as gaps_open latest(gaps_forgotten) as gaps_forgotten latest(all_gaps_accepted) as accepted by stream
 ```
 
-**You should see:** every stream `balanced` true.
-**If not:** open gaps explain an unbalanced stream. Replay recovers them. A stream with a **permanent gap** stays red for good, because re-sent events come back under new numbers. Issue #259 means this keeps the Reconciliation and Open gap events tiles red. That is a known bug, not a new fault. If a stream is unbalanced with **no** open gaps, that is an incident. Tell the security owner and call level 2. See [Operations, reconciliation not balanced](../operations/operations.md#alert-reconciliation-not-balanced).
+**You should see:** every stream `balanced` true, or `accepted` true.
+**If not:** open gaps explain an unbalanced stream. Replay recovers them. A **permanent gap** can't be filled, because re-sent events come back under new numbers. Once the loss is approved, record it with [Accept a loss](accept-a-loss.md). If a stream is unbalanced with **no** open gaps, that is an incident. Tell the security owner and call level 2. See [Operations, reconciliation not balanced](../operations/operations.md#alert-reconciliation-not-balanced).
 
 ### 5. Check it is keeping up
 Panels 8 and 9.
@@ -173,7 +173,7 @@ The check is done when you have been through steps 1 to 9. The day is healthy wh
 
 - No alert is open without an owner.
 - `fault_status` `ok`, `time_status` `ok`, `audit_ok` true on both sides, `audit_verify` `ok` or empty.
-- `open_gap_events` 0, and every stream balanced, apart from known permanent-gap streams (issue #259).
+- `open_gap_events` 0, and every stream balanced or its loss accepted.
 - `hec_spool_files` 0 and `output_dropped` 0.
 - All units active on both hosts, and disks below your alarm level.
 
@@ -186,7 +186,7 @@ The check is done when you have been through steps 1 to 9. The day is healthy wh
 | `hec_spool_files` above 0, `hec_rejected_events`, rule 10 | [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md) |
 | A disk filling, rule 11, `state_save_failed`, `audit_ok` false | [Free disk space](free-disk-space.md) |
 | Time tile red, skew above 50 ms | [Fix a time sync fault](fix-a-time-sync-fault.md) |
-| Reconciliation and Open gap events red for one old stream | Known bug: issue #259. Check that it really is a permanent gap |
+| Reconciliation and Open gap events red for one old stream | Check that it really is a permanent gap, then [Accept a loss](accept-a-loss.md) |
 | Audit tile red with `failed` | Tell the security owner. [Operations, audit trail](../operations/operations.md#alert-audit-trail) |
 | The dashboard is empty or frozen | Check the receiver host (step 8). Panel 2 and "WD2L - Receiver silent" cover this |
 
@@ -211,4 +211,4 @@ Send them:
 
 - Design: [Audit and health](../design/07-audit-and-health.md) and [Loss detection and reconciliation](../design/06-loss-detection-and-reconciliation.md).
 - Detail: [State of health](../operations/state-of-health.md) (the questions, the six segments, [Reading it](../operations/state-of-health.md#reading-it), [Alerts](../operations/state-of-health.md#alerts)), [Operations, alerts](../operations/operations.md#alerts) and [routine](../operations/operations.md#routine).
-- Neighbours: [Recover from an unplanned outage](recover-from-an-unplanned-outage.md); [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md); [Free disk space](free-disk-space.md); [Replay a time window](replay-a-time-window.md); [Fix a time sync fault](fix-a-time-sync-fault.md).
+- Neighbours: [Recover from an unplanned outage](recover-from-an-unplanned-outage.md); [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md); [Free disk space](free-disk-space.md); [Replay a time window](replay-a-time-window.md); [Accept a loss](accept-a-loss.md); [Fix a time sync fault](fix-a-time-sync-fault.md).

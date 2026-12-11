@@ -104,6 +104,10 @@ Three helpers run with other privilege, and each does one thing:
 
 tcpdump starts as root to open the NIC, then drops to `wd2l` (`-Z wd2l`).
 
+**Operator requests.** `wd2l-receiver accept-loss` opens no socket. It leaves a file in
+`/var/lib/wd2l/requests`, which only the `wd2l` user and root can write. A process that already
+runs as `wd2l` could ask too. Each acceptance is audited, with the file's owner.
+
 **SELinux.** The RPMs ship two small modules. They give the archive directory the one type tcpdump may write, and label `/var/lib/wd2l` for containers while letting containers read the archive and never write it. They add no new permission to any domain beyond that. Native wd2l runs unconfined and the modules do not change that.
 
 **FIPS mode.** The container image is built on the FIPS variant of Red Hat Hardened Images. It always uses OpenSSL's FIPS provider, and MD5 is refused. It is validated only on a RHEL host installed in FIPS mode. On other hosts it is FIPS-configured. The security owner asked for FIPS wherever the platform can provide it, and this is where it costs nothing. SHA-256 is the hash for frames, the audit chain and reconciliation. HTTPS to the SIEM uses the platform's OpenSSL.

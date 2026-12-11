@@ -156,14 +156,14 @@ Gap records say what was lost. Reconciliation proves the rest arrived, unchanged
 |---|---|---|
 | Sender | `reconcile` audit record, hourly and at stop | `cut`, `last_seq`, `events_in`, `events_sent`, `sender_hash` |
 | Receiver | `reconcile` audit record | `cut`, the sender's `events_in` and `events_sent`, `events_delivered`, `gaps_open`, `gaps_filled`, `gaps_forgotten`, `last_seq`, both hashes, `balanced` |
-| Receiver | `type=reconcile` health record | `cut`, `balanced`, `gaps_open`, `gaps_forgotten`, `events_delivered` |
-| Receiver | Every `health` summary | `reconcile_unbalanced`: how many runs' last comparison didn't balance |
+| Receiver | `type=reconcile` health record | `cut`, `balanced`, `gaps_open`, `gaps_forgotten`, `events_delivered`, `gaps_accepted`, `all_gaps_accepted` |
+| Receiver | Every `health` summary | `reconcile_unbalanced`: runs that don't balance and aren't explained by accepted loss. `reconcile_accepted`: those that are |
 
 The receiver writes a record hourly for each stream seen in the last hour or not balanced, and when a stream ends and settles. It writes another whenever an ended stream's cut or balance changes, for example after a replay. The health copy exists because operators can't read the audit index.
 
 `wd2l-audit-report reconcile` puts both sides on one row per day and stream, from a SIEM export. That is the auditor's view.
 
-**The alert.** "WD2L - Reconciliation not balanced" fires for a stream with no balanced record for an hour **and** no open or forgotten gaps. A stream with open gaps is the lost-events alert's job. An unbalanced stream with no gaps isn't normal: something was counted on one side only, or changed on the way.
+**The alert.** "WD2L - Reconciliation not balanced" fires for a stream with no balanced record for an hour **and** no open, forgotten or accepted gaps. A stream with open gaps is the lost-events alert's job. An unbalanced stream with no gaps isn't normal: something was counted on one side only, or changed on the way.
 
 **What isn't reconciled.** The records stream, and a stream restored from retirement, whose earlier history is unknown.
 
@@ -181,7 +181,21 @@ There are two ways back, and they end differently.
 
 **Why a re-send can't rebalance.** The re-sent events get new numbers in a different run. The old run's hash still lacks their terms under the old numbers. The `gap` records and the re-sent events together are the record of what happened.
 
-**Permanent gaps are an open item.** Past such a gap, the old stream's set hash can no longer show a later event that was changed but still valid. Two fixes are proposed: an audit record by which an operator accepts a gap, or set hashes per block of numbers. Until the owners decide, the stream stays red on the dashboard, and the reconciliation alert stays quiet for it. This is open item 7 in the [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners).
+### Accepting a permanent gap
+
+A gap that can never be filled would keep its tiles red for good. A tile that can't go green stops being read. So an operator can record that the loss is accepted, with `wd2l-receiver accept-loss`. The runbook is [Accept a loss](../runbooks/accept-a-loss.md).
+
+| Question | Answer |
+|---|---|
+| Who may ask? | Whoever may stop the service. The command leaves a request file that only the receiver's user and root can write. There is no socket and no listener |
+| What is stored? | The accepted ranges, in the state file. Who and why are in the `loss_accepted` audit record |
+| What changes? | The gap is counted as accepted, not open. `balanced` stays false |
+| What can't be accepted? | A stream that doesn't balance and has no gap. That is an incident, and such a stream never retires |
+| A later gap on the stream? | It is open, and the tiles turn red again |
+| A replay brings an accepted event back? | It is delivered, and leaves the accepted count |
+| After the stream retires? | A replay treats its events as delivered, as for any retired stream. So replay first |
+
+**What it doesn't fix.** Past a gap, the old stream's set hash can't show a later event that was changed but still valid. Accepting the gap records the loss. It doesn't restore that check. Set hashes per block of numbers would, and are open item 7 in the [accreditation notes](accreditation-notes.md#open-items-for-the-security-and-system-owners).
 
 ## Bounded memory, and what it costs
 
@@ -210,7 +224,7 @@ The promise covers numbered events. These sit outside it, by design or by physic
 
 ## Limits and open points
 
-- **Permanent gaps:** open item 7, above.
+- **Permanent gaps:** an operator can accept one. A changed event past it still can't be shown (open item 7, above).
 - **No authenticity:** an HMAC per event is the suggested option ([accreditation notes](accreditation-notes.md#integrity-and-authenticity)). Page [14](14-encrypting-the-payload.md) discusses encryption.
 - **"Delivered" isn't "indexed".** HEC indexer acknowledgement would close that ([ADR-0001](../decisions/0001-enclave-2-message-queue.md)).
 - **A replay needs a person.** Nothing fills gaps by itself. The alerts make sure someone knows.

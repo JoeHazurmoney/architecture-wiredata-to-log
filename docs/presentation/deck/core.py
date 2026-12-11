@@ -591,7 +591,7 @@ When something breaks, one box turns red. That tells the on-call person which te
 The top row answers quick questions. Is the transfer working? When did we last hear from the receiver? Can we trust the clocks?
 
 Two tiles are not green, and I want to be honest about them. The red 523 is old events from early test runs, which we never sent again.
-It stays red until someone accepts that loss, and that feature is on our list.
+It stays red until someone accepts that loss. Newer releases have a command for that, which keeps the record.
 Reconciliation says unknown because the lab had been switched off, so no hourly check had run yet.
 
 Takeaway: One screen says whether logs are flowing and, if not, where the fault is.

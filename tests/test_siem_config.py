@@ -40,8 +40,16 @@ def test_reconciliation_alert_fires_only_without_open_gaps():
     assert "latest(gaps_open) as gaps_open" in search
     # Gaps dropped past the receiver's cap explain it too (#129); older records lack the field.
     assert "latest(gaps_forgotten) as gaps_forgotten" in search
-    assert re.search(r"\| where balanced_checks=0 AND gaps_open=0 AND coalesce\(gaps_forgotten, 0\)=0\s*$",
-                     search), search
+    # An accepted loss (#259) leaves no open gap and never balances: it must not fire either.
+    assert "latest(all_gaps_accepted) as all_accepted" in search
+    assert re.search(r"\| where balanced_checks=0 AND gaps_open=0 AND coalesce\(gaps_forgotten, 0\)=0"
+                     r' AND coalesce\(all_accepted, "false"\)!="true"\s*$', search), search
+
+
+def test_daily_review_lists_accepted_losses():
+    search = conf("savedsearches.conf")["WD2L - Audit review (daily)"]["search"]
+    assert "loss_accepted" in search.split("| table", 1)[0]
+    assert {"stream", "count", "operator_self_declared"} <= set(search.split("| table", 1)[1].split())
 
 
 def test_tap_alert_watches_every_boundary_counter():

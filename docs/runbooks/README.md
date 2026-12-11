@@ -52,6 +52,7 @@ A step that differs by install type shows the container (Quadlet) command first 
 | [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md) | receiver | The SIEM is down or refusing events, or `hec_spool_files` is above 0 |
 | [Free disk space](free-disk-space.md) | both | A disk is filling or full: the capture archive, the spool or the audit files |
 | [Replay a time window](replay-a-time-window.md) | both | Gaps are open. Replay the capture archive, or re-send from Enclave 1 |
+| [Accept a loss](accept-a-loss.md) | receiver | A gap can never be filled, and the loss is accepted. The tiles then show only new loss |
 | [Fix a time sync fault](fix-a-time-sync-fault.md) | both | The time tile is red, or the "WD2L - Time quality" alert fires |
 
 ## Routine

@@ -95,6 +95,7 @@ Every audit record, on both sides:
 | `sender_boot_reset` | receiver | The sender's boot counter went back. Evidence about completeness | Stream, `boot`, `previous_boot` |
 | `stream_evicted` | receiver | A stream with open gaps dropped from tracking (too many streams). Evidence about completeness | Stream, `open_gap_events`, `gaps` |
 | `gaps_forgotten` | receiver | A stream passed 100,000 open gap ranges, so its oldest are dropped from tracking; once per stream. Evidence about completeness | Stream, `forgotten_gap_events`, `max_gap_ranges` |
+| `loss_accepted` | receiver | An operator accepted a permanent gap (`wd2l-receiver accept-loss`). Outcome `failure` for a refused request. Evidence about completeness | Actor (the request file's owner), `operator_self_declared`, `login_auid_reported`, stream, `ranges`, `count`, `reason`; `error` when refused |
 | `output_failure` | receiver | Once a minute, from counter growth, for example `output_dropped`, `hec_rejected_events`, the HEC queue and spool overflows and `hec_records_lost` (and the same for the audit HEC) | Count, reason |
 | `replay_run` | replay | `phase` `start` (the files) and `finish` (each file's SHA-256 and size, events filled, duplicates skipped, open gaps) | Actor |
 | `debug_toggled` | both | `SIGUSR1` | Who sent it, the new level |
@@ -197,27 +198,36 @@ frame's `digest`.
 `events_in`, `events_sent`, `sender_hash`). The receiver writes one hourly for every stream seen
 in the last hour or not balanced, one when a stream ends and is resolved, and one whenever an
 ended stream's cut or balance changes (for example after a replay fills its gaps); the end record
-is skipped when the last one already states the same cut and balance. A stream with open gaps is
+is skipped when the last one already states the same cut and balance. It also writes one at once
+when an operator accepts a loss, and when an accepted stream gets or loses a gap. A stream with open gaps is
 not retired (unless `stream_evicted`), so while it is unbalanced it keeps its hourly record. A
 stream tracks at most 100,000 open gap ranges; past that the oldest are dropped and counted
 (`gaps_forgotten`). The record has the sender's counters, `events_delivered`, `gaps_open`,
-`gaps_filled`, `gaps_forgotten`, `last_seq`, both hashes and `balanced` (values agree at the cut
+`gaps_filled`, `gaps_forgotten`, `gaps_accepted`, `all_gaps_accepted`, `last_seq`, both hashes and `balanced` (values agree at the cut
 and no gap at or below it is open). Each result is also a
-`type=reconcile` health record, and every summary has `reconcile_unbalanced`, because operators
-can't read the audit index.
+`type=reconcile` health record, and every summary has `reconcile_unbalanced` and
+`reconcile_accepted`, because operators can't read the audit index.
 
 **Permanent gaps.** An archive replay fills gaps whose packets reached the capture NIC, and the
 stream balances again. Events re-sent from Enclave 1 come back with new numbers in the sender's
 current run, so a stream with `not_received` loss stays unbalanced for good. The reconciliation
-alert therefore fires only for an unbalanced stream with no open or dropped gaps; how to close a
-permanent gap is open item 7 in the accreditation notes.
+alert therefore fires only for an unbalanced stream with no open or dropped gaps.
+
+**Accepting a permanent gap.** `wd2l-receiver accept-loss` moves open gaps to accepted
+([how to run it](../operations/operations.md#accepting-a-permanent-loss)). The evidence doesn't
+change: `balanced` stays false. `all_gaps_accepted` is true when the stream has no open gap, and
+an accepted one explains the difference: it lies at or below the compared cut. The dashboard and
+the alert leave such a stream out, and it retires like a finished one. A stream that doesn't
+balance and has no gap at all can't be accepted and never retires. The limit: past an accepted
+gap, the set hash still can't show a changed event ([open item 7](accreditation-notes.md#open-items-for-the-security-and-system-owners)).
 
 **The SIEM's own completeness** (from its collector on) is a search in
 [operations.md](../operations/operations.md#alert-reconciliation-not-balanced).
 
 **`wd2l-audit-report`** is for assessors and reviews. `verify` checks one chain (`--dir`, with
 `--upto` and `--upto-hash`) or a SIEM export (`--export`; `--complete` also fails on missing
-records). `reconcile` puts both sides on one row per day and stream. `events` filters by time,
+records). `reconcile` puts both sides on one row per day and stream. `accepted` lists every loss
+accepted by hand. `events` filters by time,
 stream, event, segment, component and host. Output is `--format json` or `csv`. It treats its
 input as untrusted: `verify` lists unreadable lines and fails, the others skip and count them,
 and from an export it keeps the first copy of each `n` (a different second copy is a problem).
