@@ -2,7 +2,7 @@
 # Build with packaging/container/build.sh DIST TAG: the context is dist/ (the wheel), and the
 # script passes the labels. Both bases are pinned by digest. Dependabot proposes new ones, and
 # .github/workflows/image.yml verifies their signatures and provenance before every build.
-FROM registry.access.redhat.com/hi/python:3.12-fips-builder@sha256:acb7cef11b755ddd2a0596f92fb68fb077699cda20bd1b04b58cdbcb5d269681 AS build
+FROM registry.access.redhat.com/hi/python:3.12-fips-builder@sha256:2675276c5934a80dfcad8043236a667faf08c9bf5c83d7391833ede3c0dad6fe AS build
 # Root only in this build stage, to write /out; the runtime stage runs as 65532.
 # hadolint ignore=DL3002
 USER 0
@@ -14,7 +14,7 @@ RUN python3 -m pip install --no-deps --no-index --no-cache-dir --no-compile \
  && python3 -m compileall -q --invalidation-mode checked-hash -s /out -p / \
       /out/usr/lib/python3.12/site-packages/wd2l
 
-FROM registry.access.redhat.com/hi/python:3.12-fips@sha256:fbfee6b57028a5599211f7be02460c2db937640a85c049a4dd32e1ba5c8678ff
+FROM registry.access.redhat.com/hi/python:3.12-fips@sha256:206108b426805b6ac9dfa292dfc5aba44126b74b1c48f6a019195ea9e5533d9a
 ARG VERSION=dev
 ARG REVISION=unknown
 ARG BASE_NAME=unknown
