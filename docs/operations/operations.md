@@ -50,7 +50,7 @@ carry `records: true`. The `health` counters, cumulative since the receiver star
 | `fault_*`, `seg_*` | The receiver's verdict, and each segment's colour | `ok` (`unknown` while unseen) |
 | `time_status`, `time_reason`, `time_quality` | The time check and chrony's numbers | `ok`; synced, stratum 3 |
 | `audit_ok`, `audit_n`, `audit_hash`, `audit_verify` | This host's audit trail | `true`, growing, a hash, `ok` (empty until the first check) |
-| `reconcile_unbalanced` / `reconcile_accepted` | Sender runs whose last comparison didn't balance and aren't explained by accepted loss / are | 0 / any |
+| `reconcile_unbalanced` / `reconcile_accepted` | Sender runs, still tracked, whose last comparison didn't balance and aren't explained by accepted loss / are | 0 / any |
 | `packet_age_s`, `frame_age_s` | Since any packet, and any wd2l frame, arrived | under ~1 s |
 | `nic_*`, `archive_*`, `cpu_pct`, `rss_mb` | The capture NIC, the newest pcap file, the receiver process | carrier true; archive age under an hour |
 | `state_save_failed` | The state file can't be written (disk full, or `/var/lib/wd2l` read-only). Receiving goes on and the save is retried each second | false |
@@ -213,7 +213,7 @@ by `--stream`, `--segment`, `--component` and `--host`):
 
 ```bash
 wd2l-audit-report reconcile --export siem-export.json --since 2026-10-05 --until 2026-10-06
-wd2l-audit-report accepted --dir /var/log/wd2l      # every loss accepted by hand
+sudo -u wd2l wd2l-audit-report accepted --dir /var/log/wd2l      # every loss accepted by hand
 wd2l-audit-report events --dir /var/log/wd2l --event config_changed --since 2026-10-01
 ```
 
@@ -243,14 +243,20 @@ Without `--range` it accepts every open gap in the stream. `--range` can be repe
   seconds. The directory is 0700, so only the receiver's user and root can ask: the same rights
   as stopping the service.
 * **What changes.** The events move from `open_gap_events` to `accepted_gap_events`. The stream's
-  `reconcile` record stays `balanced` false and gets `all_gaps_accepted` true. The dashboard
-  counts it apart, and the stream retires after `--stream-retention` like a finished one.
+  `reconcile` record stays `balanced` false and gets `all_gaps_accepted` true. The stream retires
+  after `--stream-retention` like a finished one.
+* **A stream already idle that long** retires as soon as it is accepted. `accepted_gap_events` and
+  `reconcile_accepted` then never count it. The `loss_accepted` record is the proof.
+* **The dashboard.** The Reconciliation tile counts a fully accepted stream as good. It shows only
+  `OK`, `RED` or `UNKNOWN`, not how many are accepted. "Reconciliation by stream" shows which.
 * **What doesn't.** Nothing is deleted, and the `gap` records stay. A new gap on the same stream
   is open. A replay that brings an accepted event back still delivers it, until the stream
   retires. A stream that doesn't balance and has no gap can't be accepted, and never retires.
 * **The record.** A `loss_accepted` audit record names who asked (the request file's owner), the
-  ranges, the count and the reason. `operator_self_declared` is only what was typed. A refused
-  request is recorded too, with outcome `failure`.
+  ranges, the count and the reason. A refused request is recorded too, with outcome `failure`.
+* **Who it was.** `actor` is the request file's owner, not a person: root on a native host, the
+  receiver's user on a container host. `login_auid_reported` is the login user id the command
+  reports. `operator_self_declared` is only what was typed. Give `--operator`.
 
 ## Replay from the capture archive
 
