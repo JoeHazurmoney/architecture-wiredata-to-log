@@ -3,17 +3,19 @@ type: Runbook
 title: Upgrade the sender and receiver
 description: Bring a new wd2l release into both enclaves, verify it offline, install it and restart both sides without losing events.
 tags: [wd2l, runbook, sender, receiver, upgrade, release]
-status: stable
+status: draft
 ---
 
 # Upgrade the sender and receiver
 
 **Run by:** the level 1 admin team. **Applies to:** sender and receiver, on container (Quadlet) and native RPM hosts.
 **Events at risk:** None if you follow the order. The prep steps restart nothing. The only downtime is the clean stop and start in step 7.
-**Proven:** steps 1 to 8 ran on 2026-12-10, from 1.4.0rc1 to 1.4.1rc2. The hosts used containers: a pair and a single box.
-Native RPM hosts were not run. Nor were later additions: the backlog check, the rule 11 test and the single-box rules edit.
+**Proven:** steps 1 to 8 ran on 2026-12-10, from 1.4.0rc1 to 1.4.1rc2. They ran again on 2026-12-11, from 1.4.1rc2 to 1.5.0rc1.
+Both runs used containers: a pair and a single box.
+Native RPM hosts were not run. Nor were the rule 11 test, the single-box rules edit or step 9.
 
 An upgrade has two halves. The first half needs no downtime: verify the release, install the packages and, on container hosts, load the image. Nothing restarts. The second half is the clean stop and start, in the order that loses nothing. A package upgrade does not restart wd2l, so the old code keeps running until you do the second half.
+If the release changed the SIEM content, step 9 installs it last.
 
 ## When to use it
 
@@ -56,7 +58,7 @@ Look for these five things:
 
 * a change to `/etc/wd2l/*.env` settings, which you must apply by hand;
 * a change to the auditd rules in `/usr/share/wd2l/audit/`;
-* a change to the SIEM content, such as alerts, indexes or the dashboard;
+* a change to the SIEM content, such as alerts, indexes or the dashboard, which step 9 installs;
 * a need to restart `wd2l-capture` or the NIC units (see step 7);
 * a change to the wire version. If one ever changes, update the receiver first. The receiver drops frames of a version it doesn't know.
 
@@ -222,6 +224,8 @@ index=enclave1 earliest=-15m
 
 A count of 0 is right. Delays should be at your site's usual values. [Measuring delays](../operations/operations.md#measuring-delays) says what is healthy. If events are waiting, see [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md) first.
 
+That runbook's [Before you start](stop-start-and-restart.md#before-you-start) asks you to mute three alerts. Do that first, because its numbered steps don't repeat it. It also says what to do if you can't.
+
 Then follow [Stop, start and restart the sender and receiver](stop-start-and-restart.md), steps 1 to 10, for the whole system. In short, hold the aggregator, stop the sender, stop the receiver, start the receiver, start the sender, release the aggregator.
 
 This order also puts the receiver on the new code before the sender. Both sides speak wire version 1, so either could go alone. If you ever upgrade one side alone, do the receiver first.
@@ -282,6 +286,23 @@ index=wd2l sourcetype=wd2l:health type=health component=receiver earliest=-5m | 
 
 `archive_age_s` should be under 15 on every row. Run the search again a few minutes later. If any test fails, treat the fault as real: stop, check `wd2l-capture` and the disk, and call level 2.
 
+### 9. Install the new SIEM content (Enclave 2 SIEM)
+
+Do this only when the release notes say the SIEM content changed. Wait for a clean soak check, so a failed upgrade leaves the SIEM as it was. Until you do, the dashboard and alerts may misread what the new release records.
+
+The new files are on the receiver host, in `/usr/share/wd2l/splunk/`. The receiver package puts them there, on both install types. For another SIEM, make the same changes in your own content.
+
+For Splunk, as in the [receiver guide](../deployment/receiver.md#example-splunk):
+
+* `savedsearches.conf` holds the alerts and the daily report. Keep a copy of your old file first. Put your alert actions and index names into the new file. Then put it in your wd2l app, and restart Splunk.
+* `wd2l-health-dashboard.json` is the dashboard. Load it as [Building it in your SIEM](../operations/state-of-health.md#building-it-in-your-siem) shows. Then use the new one, not the old.
+* For any other file the notes name, compare it with yours first. Your `inputs.conf` holds your tokens, so never copy over it.
+
+> **Not yet proven.** The test SIEM got the new content through its REST API. These file steps have not been run. Call level 2 before you use them for the first time.
+
+**You should see:** the new dashboard shows data. Each alert is enabled, with your actions on it.
+**Stop if** you aren't allowed to change SIEM content. Ask your SIEM admin to do this step, and note it in the change record.
+
 ## Check it worked
 
 Each host runs the new version:
@@ -289,8 +310,8 @@ Each host runs the new version:
 ```bash
 rpm -qa 'wd2l*' | sort
 sudo podman ps --format '{{.Names}} {{.Image}}'            # container hosts: the new image
-journalctl -u wd2l-receiver --since -10min -o cat | grep -iE 'loaded state|capturing|not confirmed|error'
-journalctl -u wd2l-sender --since -10min -o cat | grep -iE 'boot |error'
+journalctl -u wd2l-receiver --since -10min -o cat | grep -E 'loaded state|capturing on|not confirmed|"level": "ERROR"| ERROR |Traceback'
+journalctl -u wd2l-sender --since -10min -o cat | grep -E 'boot |"level": "ERROR"| ERROR |Traceback'
 ```
 
 In the SIEM, every record carries `version`:
@@ -299,7 +320,8 @@ In the SIEM, every record carries `version`:
 index=wd2l (sourcetype=wd2l:health OR sourcetype=wd2l:sender:health) earliest=-5m | stats latest(version) by host component
 ```
 
-**You should see:** the new version on both sides, no `not confirmed` warning and no `error`. The soak check of step 8 is clean.
+**You should see:** the new version on both sides, no `not confirmed` warning and no line marked `ERROR`. The soak check of step 8 is clean.
+The search looks for the log level, because every sender counter line names `send_errors`.
 
 ## If something goes wrong
 

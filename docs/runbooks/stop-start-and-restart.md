@@ -43,7 +43,10 @@ You need `sudo` on the Enclave 1 log server and on the Enclave 2 receiver host. 
    ```bash
    curl --cacert <SIEM CA file> -u admin https://<splunk>:8089/servicesNS/nobody/<app>/saved/searches/WD2L%20-%20Heartbeat%20stale -d disabled=1
    ```
+   Run it again with `Receiver%20silent` and `Fault%20segment` in place of `Heartbeat%20stale`. `<app>` is the app that holds the wd2l alerts.
    Send `disabled=0` afterwards to turn each alert back on.
+
+   If you can't change alerts, you may go on without muting. Muting protects no events. Tell whoever receives the alerts to expect them.
 3. **Check the aggregator's queue can hold the window.** At 1,000 events a second and about 1 KB each, that is about 3.6 GB an hour. wd2l has no time limit of its own.
 4. **Leave the state files alone.** They are `/var/lib/wd2l/sender.json` on the log server and `/var/lib/wd2l/state.json` on the receiver. They link the two runs and record what was delivered. If the work could wipe `/var/lib`, back them up first. See [Back up and rebuild a host](back-up-and-rebuild-a-host.md).
 
