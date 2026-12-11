@@ -9,13 +9,14 @@ from pptx.util import Emu
 from deck.theme import COLORS, SLIDE_H_IN, SLIDE_W_IN
 
 CORE_COUNT = 20
-BACKUP_COUNT = 13
+BACKUP_COUNT = 15
 MIN_BACKUP_NOTES_WORDS = 40
 MAX_BACKUP_NOTES_WORDS = 120
 MIN_BODY_PT = 14
 MIN_SMALL_PT = 12
 # Backup slide number -> the core slide it supports. B11 (the glossary) supports none.
-BACKUP_SUPPORTS = {1: 3, 2: 6, 3: 10, 4: 13, 5: 15, 6: 16, 7: 17, 8: 17, 9: 4, 10: 19, 12: 8, 13: 8}
+BACKUP_SUPPORTS = {1: 3, 2: 6, 3: 10, 4: 13, 5: 15, 6: 16, 7: 17, 8: 17, 9: 4, 10: 19, 12: 8, 13: 8,
+                   14: 17, 15: 16}
 MAX_HEADLINE_WORDS = 12
 MAX_BULLETS = 5
 MAX_BULLET_WORDS = 9
@@ -319,11 +320,13 @@ def test_backup_text_is_never_tiny(prs):
 def test_backup_slides_sit_in_the_order_of_the_slides_they_support(prs):
     heads = [headline_of(s) for s in backup_slides(prs)]
     assert heads[0] == "The design rules, and why each one exists"
-    # B11 is the glossary. B12 and B13 were added after it, so older numbers did not move.
+    # B11 is the glossary. B12 to B15 were added after it, so older numbers did not move.
     assert heads[10] == "Glossary"
     assert "supports" not in named(backup_slides(prs)[10].shapes, "act")[0].text_frame.text
     assert heads[11:] == ["A log from another host keeps its host name",
-                          "In the SIEM, each event names its own host"]
+                          "In the SIEM, each event names its own host",
+                          "Once a loss is accepted, the red tiles turn green",
+                          "One command accepts the loss, and leaves a record"]
 
 
 def test_the_followed_event_keeps_one_identity(prs):
@@ -339,6 +342,16 @@ def test_the_loss_run_adds_up(prs):
     for expected in ("5001", "4894", "107"):
         assert expected in text
     assert 4894 + 107 == 5001
+
+
+def test_the_accepted_loss_adds_up(prs):
+    """B15's four audit rows are the 523 open gap events that B14 shows being cleared."""
+    tiles = backup_by_headline(prs, "Once a loss is accepted, the red tiles turn green")
+    record = backup_by_headline(prs, "One command accepts the loss, and leaves a record")
+    assert "523" in all_text(tiles)
+    assert "523" in all_text(record)
+    assert "accepted 511 events of stream 3033f78a1782aae8 as lost" in all_text(record)
+    assert 511 + 4 + 4 + 4 == 523
 
 
 def test_no_home_network_addresses(prs):

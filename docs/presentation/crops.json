@@ -53,5 +53,49 @@
       1170
     ],
     "note": "The result table of the same search: time, host, index, source, sourcetype, stream and number. Same source as host-search.png; drops the toolbar rows between them."
+  },
+  {
+    "out": "accept-before-tiles.png",
+    "src": "accept-loss-before-tiles-523-wd2l-recv.png",
+    "box": [
+      1158,
+      6,
+      2842,
+      346
+    ],
+    "note": "The dashboard's top tiles on receiver wd2l-recv before accept-loss, run 2026-12-11. Drops the transfer status tile, which is OK both before and after, so the other numbers show larger."
+  },
+  {
+    "out": "accept-after-tiles.png",
+    "src": "accept-loss-after-tiles-wd2l-recv.png",
+    "box": [
+      1158,
+      6,
+      2842,
+      346
+    ],
+    "note": "The same tiles after accept-loss, with the same box as accept-before-tiles.png."
+  },
+  {
+    "out": "accept-record-header.png",
+    "src": "accept-loss-after-loss-accepted-records.png",
+    "box": [
+      868,
+      592,
+      3340,
+      696
+    ],
+    "note": "The column names of the search for loss_accepted audit records, run 2026-12-11. Drops the time and host columns on the left."
+  },
+  {
+    "out": "accept-record-rows.png",
+    "src": "accept-loss-after-loss-accepted-records.png",
+    "box": [
+      868,
+      1008,
+      3340,
+      1424
+    ],
+    "note": "The four records from receiver wd2l-recv (511, 4, 4 and 4 events, 523 in all). Same columns as accept-record-header.png; drops the three records of the other receiver between them."
   }
 ]
