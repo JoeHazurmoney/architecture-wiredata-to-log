@@ -90,6 +90,26 @@ def test_signal_actor_while_the_sender_exists_and_after_it_is_gone(tmp_path):
     assert hostinfo.signal_actor(4343, 0, str(root)) == "uid=0(root) pid=4343"
 
 
+def test_a_known_user_is_written_with_the_name():
+    assert hostinfo.id_label("uid", 0) == "uid=0(root)"
+    assert hostinfo.id_label("auid", 0) == "auid=0(root)"
+
+
+def test_an_unknown_user_is_written_as_the_number_alone(tmp_path, monkeypatch):
+    """#353: a container may not know the host's users. "(?)" reads as a fault in the record."""
+    no_user_names(monkeypatch)
+    assert hostinfo.id_label("uid", 995) == "uid=995"
+    assert hostinfo.id_label("auid", 1001) == "auid=1001"
+    p = fake_proc(tmp_path, cgroup="0::/system.slice/wd2l-sender.service\n", loginuid="1001")
+    assert hostinfo.actor(p, uid=995, environ={"SUDO_USER": "jdoe"}) == \
+        "uid=995 auid=1001 unit=wd2l-sender.service via sudo"
+    root = tmp_path / "procs"
+    (root / "4242").mkdir(parents=True)
+    (root / "4242" / "comm").write_text("kill\n")
+    (root / "4242" / "loginuid").write_text("1001")
+    assert hostinfo.signal_actor(4242, 995, str(root)) == "uid=995 pid=4242 comm=kill auid=1001"
+
+
 def test_build_id_prefers_the_environment_then_the_build_file(tmp_path):
     assert hostinfo.build_id({"WD2L_BUILD": "abc"}, str(tmp_path)) == "abc"
     assert hostinfo.build_id({}, str(tmp_path)) == "unknown"
@@ -205,7 +225,7 @@ import socket
 
 from lab import fake_chronyd
 
-from helpers import chronyd_server
+from helpers import chronyd_server, no_user_names
 
 FLOATS = [(0x00000000, 0.0), (0x04800000, 1.0), (0x03000000, -1.0), (0x02800000, 0.5),
           (0xF0800000, 2.0 ** -10)]

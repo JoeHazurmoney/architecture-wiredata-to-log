@@ -125,7 +125,8 @@ The units run the container:
 
 * on the host network;
 * as the host's `wd2l` user (the host's `/etc/passwd` and `/etc/group` are mounted read-only,
-  so audit records name `wd2l`);
+  so Podman can find that user). Audit records may still show only its number
+  ([why](../design/audit-and-health.md#3-common-record-format));
 * with no capabilities, except `NET_RAW` for the receiver;
 * read-only, with no new privileges;
 * with the env file's options, as the native unit; its `--chrony-addr 127.0.0.1:323` matters here,

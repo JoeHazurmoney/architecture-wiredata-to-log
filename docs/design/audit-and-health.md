@@ -69,6 +69,10 @@ Every audit record, on both sides:
 | `n`, `prev_hash`, `hash` | `1834`, SHA-256 | The chain (section 8). `hash` is SHA-256 of the record as canonical JSON (keys sorted, no spaces, UTF-8, no NaN or Infinity) without `hash`. The first `prev_hash` is 64 zeros |
 | event fields | `count`, `reason`, `config_sha256` | `start` also has `code_sha256` (one SHA-256 over the package's `.py` files) and `python`: they prove which code ran |
 
+* `actor` gives each user's number, and the name in brackets when it is known. In a container,
+  expect numbers only, such as `uid=995`. The units mount the host's user list, but SELinux can
+  stop the container reading it. On the host, `getent passwd 995` gives the name. The same
+  applies to `login_auid_reported`.
 * A record the file couldn't hold is still forwarded, with `n`, `prev_hash` and `hash` null
   ("unchained"). Verification counts these apart.
 * Values JSON can't hold (NaN, bytes, sets, paths) are written as null or text before the record

@@ -1,3 +1,4 @@
+import pwd
 import random
 import re
 import socket
@@ -288,3 +289,10 @@ def rpm_file(path, main, sig=((273, STRING, "ab" * 32),)):
     with open(str(path), "wb") as f:
         f.write(lead + s + b"\0" * (-len(s) % 8) + magic + rpm_header_blob(list(main)) + b"payload")
     return str(path)
+
+
+def no_user_names(monkeypatch):
+    """No user number has a name, as in a container that can't read the host's user list."""
+    def getpwuid(uid):
+        raise KeyError(uid)
+    monkeypatch.setattr(pwd, "getpwuid", getpwuid)

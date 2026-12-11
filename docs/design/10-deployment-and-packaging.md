@@ -151,7 +151,7 @@ The `.container` files describe the container in systemd's own terms. [ADR-0005]
 | `Pull=never` | | Runs only an image already loaded and verified. The enclaves have no registry |
 | `Network=host` | | The sender needs the egress NIC. The receiver needs the capture NIC and the SIEM |
 | `User=wd2l`, `Group=wd2l` | | The host's user, so file ownership matches the native install |
-| `Volume=/etc/passwd` and `/etc/group`, read-only | | Audit records name `wd2l`, not a number |
+| `Volume=/etc/passwd` and `/etc/group`, read-only | | Podman finds `wd2l` by name. Audit records may still show only its number |
 | `Volume=/etc/wd2l:/etc/wd2l:ro,z` | | Options and tokens, read-only |
 | `Volume=/var/lib/wd2l` | No `:z` | Podman's relabel would also relabel the capture archive and stop host tcpdump writing it. The RPM labels the directory instead |
 | `Volume=/var/log/wd2l:z` | | The audit seal timer on the host shares it |

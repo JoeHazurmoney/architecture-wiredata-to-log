@@ -89,6 +89,7 @@ index=wd2l sourcetype=wd2l:health type=loss_accepted earliest=-1h
 - A stream with every gap accepted still shows `balanced` false. It is counted in `reconcile_accepted`.
 - On the dashboard, Open gap events drops. Reconciliation is green when every other stream balances, and says how many are accepted.
 - The audit trail holds a `loss_accepted` record. An auditor can list them with `wd2l-audit-report accepted`.
+- In a container, `actor` may show only a number, such as `uid=995`. For the name, run `getent passwd 995` on the host.
 
 A new gap on the same stream is open as usual. It turns the tiles red again.
 

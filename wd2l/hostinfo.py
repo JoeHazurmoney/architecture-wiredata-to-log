@@ -40,16 +40,13 @@ def _read(path: str) -> Optional[str]:
         return None
 
 
-def _user(uid: int) -> str:
-    try:
-        return pwd.getpwuid(uid).pw_name
-    except KeyError:
-        return "?"
-
-
 def id_label(kind: str, uid: int) -> str:
-    """"uid=0(root)" or "auid=1001(jdoe)", as audit actors are written."""
-    return "%s=%d(%s)" % (kind, uid, _user(uid))
+    """"uid=0(root)" or "auid=1001(jdoe)", as audit actors are written. A number whose name
+    can't be looked up is written alone, "uid=995": a container may not see the host's users."""
+    try:
+        return "%s=%d(%s)" % (kind, uid, pwd.getpwuid(uid).pw_name)
+    except KeyError:
+        return "%s=%d" % (kind, uid)
 
 
 def loginuid(proc: str = "/proc/self") -> Optional[int]:
@@ -74,10 +71,10 @@ def actor(proc: str = "/proc/self", uid: Optional[int] = None,
     "uid=987(wd2l) auid=1001(jdoe) via sudo" when a person started it."""
     uid = os.getuid() if uid is None else uid
     env = os.environ if environ is None else environ
-    parts = ["uid=%d(%s)" % (uid, _user(uid))]
+    parts = [id_label("uid", uid)]
     auid = loginuid(proc)
     if auid is not None:
-        parts.append("auid=%d(%s)" % (auid, _user(auid)))
+        parts.append(id_label("auid", auid))
     unit = systemd_unit(proc)
     if unit:
         parts.append("unit=" + unit)
@@ -89,14 +86,14 @@ def actor(proc: str = "/proc/self", uid: Optional[int] = None,
 def signal_actor(pid: int, uid: int, proc_root: str = "/proc") -> str:
     """Who sent a signal (from sigwaitinfo): "uid=0(root) pid=4242 comm=kill auid=1001(jdoe)".
     The sending process is often gone already; then only uid and pid are known."""
-    parts = ["uid=%d(%s)" % (uid, _user(uid)), "pid=%d" % pid]
+    parts = [id_label("uid", uid), "pid=%d" % pid]
     base = os.path.join(proc_root, str(pid))
     comm = _read(os.path.join(base, "comm"))
     if comm:
         parts.append("comm=" + comm)
     auid = loginuid(base)
     if auid is not None:
-        parts.append("auid=%d(%s)" % (auid, _user(auid)))
+        parts.append(id_label("auid", auid))
     return " ".join(parts)
 
 
