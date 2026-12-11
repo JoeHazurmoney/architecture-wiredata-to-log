@@ -52,6 +52,14 @@ def test_daily_review_lists_accepted_losses():
     assert {"stream", "count", "operator_self_declared"} <= set(search.split("| table", 1)[1].split())
 
 
+def test_daily_review_prints_ranges_as_text():
+    """#347: `ranges` is a nested list, which a table shows as blank."""
+    search = conf("savedsearches.conf")["WD2L - Audit review (daily)"]["search"]
+    before, columns = search.split("| table", 1)
+    assert '| eval ranges=json_extract(_raw, "ranges")' in before
+    assert "ranges" in columns.split()
+
+
 def test_tap_alert_watches_every_boundary_counter():
     """Final review follow-up: the alert covers what the receiver audits as boundary_anomaly."""
     from wd2l.receiver import BOUNDARY_COUNTERS

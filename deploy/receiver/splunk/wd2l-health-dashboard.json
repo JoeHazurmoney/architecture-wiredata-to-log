@@ -31,44 +31,51 @@
         "query": "index=wd2l sourcetype=wd2l:health type=health | head 1 | fields *"
       }
     },
+    "ds_latest_per_host": {
+      "type": "ds.search",
+      "name": "ds_latest_per_host",
+      "options": {
+        "query": "index=wd2l sourcetype=wd2l:health type=health | eval receiver=mvindex(host,0) | dedup receiver | fields *"
+      }
+    },
     "ds_status": {
       "type": "ds.chain",
       "name": "ds_status",
       "options": {
-        "extend": "ds_latest",
-        "query": "| eval status=upper(coalesce(fault_status,\"unknown\")) | table status"
+        "extend": "ds_latest_per_host",
+        "query": "| eval rank=case(fault_status=\"red\",3,fault_status=\"amber\",2,fault_status=\"ok\",0,true(),1) | sort 0 - rank | head 1 | eval status=upper(coalesce(fault_status,\"unknown\")) | table status"
       }
     },
     "ds_where": {
       "type": "ds.chain",
       "name": "ds_where",
       "options": {
-        "extend": "ds_latest",
-        "query": "| eval where=if(fault_status=\"ok\",\"All segments ok\",fault_segment.\" (rule \".fault_rule.\")\") | table where fault_detail"
+        "extend": "ds_latest_per_host",
+        "query": "| eval rank=case(fault_status=\"red\",3,fault_status=\"amber\",2,fault_status=\"ok\",0,true(),1) | eventstats dc(receiver) as receivers | sort 0 - rank receiver | eval where=if(fault_status=\"ok\",\"All segments ok\",fault_segment.\" (rule \".fault_rule.\")\") | eval where=if(receivers>1, receiver.\": \".coalesce(where,\"unknown\"), where) | table where fault_detail"
       }
     },
     "ds_segments": {
       "type": "ds.chain",
       "name": "ds_segments",
       "options": {
-        "extend": "ds_latest",
-        "query": "| table seg_e1_input seg_e1_sender seg_boundary seg_e2_capture seg_e2_receiver seg_e2_siem | foreach seg_* [eval <<FIELD>>=upper('<<FIELD>>')]"
+        "extend": "ds_latest_per_host",
+        "query": "| foreach seg_* [eval <<FIELD>>=if(isnull('<<FIELD>>'),null(),case('<<FIELD>>'=\"red\",3,'<<FIELD>>'=\"amber\",2,'<<FIELD>>'=\"ok\",0,true(),1))] | stats max(seg_e1_input) as seg_e1_input max(seg_e1_sender) as seg_e1_sender max(seg_boundary) as seg_boundary max(seg_e2_capture) as seg_e2_capture max(seg_e2_receiver) as seg_e2_receiver max(seg_e2_siem) as seg_e2_siem | foreach seg_* [eval <<FIELD>>=case('<<FIELD>>'=3,\"RED\",'<<FIELD>>'=2,\"AMBER\",'<<FIELD>>'=1,\"UNKNOWN\",'<<FIELD>>'=0,\"OK\")]"
       }
     },
     "ds_open_gaps": {
       "type": "ds.chain",
       "name": "ds_open_gaps",
       "options": {
-        "extend": "ds_latest",
-        "query": "| table open_gap_events"
+        "extend": "ds_latest_per_host",
+        "query": "| stats sum(open_gap_events) as open_gap_events"
       }
     },
     "ds_time": {
       "type": "ds.chain",
       "name": "ds_time",
       "options": {
-        "extend": "ds_latest",
-        "query": "| eval time=upper(coalesce(time_status,\"unknown\")), skew_ms=round(clock_offset_s*1000,1) | table time skew_ms"
+        "extend": "ds_latest_per_host",
+        "query": "| eval time=upper(coalesce(time_status,\"unknown\")), skew_ms=round(clock_offset_s*1000,1), rank=case(time=\"ALARM\",2,time=\"OK\",0,true(),1) | sort 0 - rank | head 1 | table time skew_ms"
       }
     },
     "ds_d_boundary": {
@@ -107,21 +114,21 @@
       "type": "ds.search",
       "name": "ds_heard",
       "options": {
-        "query": "| tstats latest(_time) as t where index=wd2l sourcetype=wd2l:health | eval age_s=round(now()-t) | table age_s"
+        "query": "| tstats latest(_time) as t where index=wd2l sourcetype=wd2l:health by host | eval age_s=round(now()-t) | stats max(age_s) as age_s"
       }
     },
     "ds_reconcile": {
       "type": "ds.search",
       "name": "ds_reconcile",
       "options": {
-        "query": "index=wd2l sourcetype=wd2l:health type=reconcile earliest=-25h | stats latest(balanced) as b latest(all_gaps_accepted) as a by stream | eval kind=case(b=\"true\",\"balanced\",a=\"true\",\"accepted\",true(),\"bad\") | stats count as streams count(eval(kind=\"balanced\")) as balanced count(eval(kind=\"accepted\")) as accepted | eval shown=balanced.\" of \".streams.\" balanced\".if(accepted>0,\", \".accepted.\" accepted\",\"\"), state=if(streams=0,\"UNKNOWN\",if(balanced+accepted=streams,\"OK\",\"RED\")) | table shown state"
+        "query": "index=wd2l sourcetype=wd2l:health type=reconcile earliest=-25h | eval receiver=mvindex(host,0) | stats latest(balanced) as b latest(all_gaps_accepted) as a by receiver, stream | eval kind=case(b=\"true\",\"balanced\",a=\"true\",\"accepted\",true(),\"bad\") | stats count as streams count(eval(kind=\"balanced\")) as balanced count(eval(kind=\"accepted\")) as accepted | eval shown=balanced.\" of \".streams.\" balanced\".if(accepted>0,\", \".accepted.\" accepted\",\"\"), state=if(streams=0,\"UNKNOWN\",if(balanced+accepted=streams,\"OK\",\"RED\")) | table shown state"
       }
     },
     "ds_audit": {
       "type": "ds.search",
       "name": "ds_audit",
       "options": {
-        "query": "index=wd2l type=health ((sourcetype=wd2l:health component!=sender) OR (sourcetype=wd2l:sender:health component=sender)) | stats latest(audit_ok) as ok latest(audit_verify) as verify by component | eval good=if(ok=\"true\" AND coalesce(verify,\"\")!=\"failed\",1,0) | stats min(good) as all_good values(component) as sides | eval state=if(all_good=1,\"OK\",\"RED\") | table state sides"
+        "query": "index=wd2l type=health ((sourcetype=wd2l:health component!=sender) OR (sourcetype=wd2l:sender:health component=sender)) | eval receiver=mvindex(host,0) | stats latest(audit_ok) as ok latest(audit_verify) as verify by receiver, component | eval good=if(ok=\"true\" AND coalesce(verify,\"\")!=\"failed\",1,0) | stats min(good) as all_good values(component) as sides | eval state=if(all_good=1,\"OK\",\"RED\") | table state sides"
       }
     },
     "ds_flow": {
@@ -156,7 +163,7 @@
       "type": "ds.search",
       "name": "ds_reconcile_table",
       "options": {
-        "query": "index=wd2l sourcetype=wd2l:health type=reconcile | stats latest(_time) as t latest(cut) as cut latest(balanced) as balanced latest(gaps_open) as open_gaps latest(gaps_accepted) as accepted_gaps latest(all_gaps_accepted) as all_accepted by stream | sort - t | eval \"last check\"=strftime(t,\"%F %TZ\") | fields - t | head 10"
+        "query": "index=wd2l sourcetype=wd2l:health type=reconcile | eval receiver=mvindex(host,0) | stats latest(_time) as t latest(cut) as cut latest(balanced) as balanced latest(gaps_open) as open_gaps latest(gaps_accepted) as accepted_gaps latest(all_gaps_accepted) as all_accepted by stream, receiver | sort - t | eval \"last check\"=strftime(t,\"%F %T\") | fields - t receiver | head 10"
       }
     },
     "ds_faults": {
@@ -193,7 +200,7 @@
       "type": "ds.search",
       "name": "ds_audit_review",
       "options": {
-        "query": "index=wd2l_audit event IN (start, stop, config_changed, state_reset, replay_run, debug_toggled, audit_failure, audit_verify, loss_accepted) | table _time host component event outcome actor reason level stream count | head 50"
+        "query": "index=wd2l_audit event IN (start, stop, config_changed, state_reset, replay_run, debug_toggled, audit_failure, audit_verify, loss_accepted) | sort 0 - _time | head 50 | table _time host component event outcome actor reason level stream count"
       }
     }
   },
@@ -344,7 +351,8 @@
       },
       "options": {
         "majorValue": "> primary | seriesByName('state') | lastPoint()",
-        "majorColor": "> majorValue | matchValue(statusColors)"
+        "majorColor": "> majorValue | matchValue(statusColors)",
+        "underLabel": "> primary | seriesByName('shown') | lastPoint()"
       },
       "context": {
         "statusColors": [
@@ -542,7 +550,7 @@
     "type": "absolute",
     "options": {
       "width": 1440,
-      "height": 1730,
+      "height": 1946,
       "backgroundColor": "#f4f5f7"
     },
     "globalInputs": [
@@ -585,7 +593,7 @@
         "position": {
           "x": 768,
           "y": 72,
-          "w": 152,
+          "w": 144,
           "h": 160
         }
       },
@@ -593,9 +601,9 @@
         "item": "viz_reconcile",
         "type": "block",
         "position": {
-          "x": 936,
+          "x": 928,
           "y": 72,
-          "w": 152,
+          "w": 200,
           "h": 160
         }
       },
@@ -603,9 +611,9 @@
         "item": "viz_time",
         "type": "block",
         "position": {
-          "x": 1104,
+          "x": 1144,
           "y": 72,
-          "w": 152,
+          "w": 128,
           "h": 160
         }
       },
@@ -613,9 +621,9 @@
         "item": "viz_audit",
         "type": "block",
         "position": {
-          "x": 1272,
+          "x": 1288,
           "y": 72,
-          "w": 152,
+          "w": 136,
           "h": 160
         }
       },
@@ -665,7 +673,7 @@
         "position": {
           "x": 16,
           "y": 896,
-          "w": 696,
+          "w": 1408,
           "h": 200
         }
       },
@@ -673,9 +681,9 @@
         "item": "viz_reconcile_table",
         "type": "block",
         "position": {
-          "x": 728,
-          "y": 896,
-          "w": 696,
+          "x": 16,
+          "y": 1112,
+          "w": 1408,
           "h": 200
         }
       },
@@ -684,7 +692,7 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 1112,
+          "y": 1328,
           "w": 1408,
           "h": 160
         }
@@ -694,7 +702,7 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 1288,
+          "y": 1504,
           "w": 218,
           "h": 240
         }
@@ -704,7 +712,7 @@
         "type": "block",
         "position": {
           "x": 254,
-          "y": 1288,
+          "y": 1504,
           "w": 218,
           "h": 240
         }
@@ -714,7 +722,7 @@
         "type": "block",
         "position": {
           "x": 492,
-          "y": 1288,
+          "y": 1504,
           "w": 218,
           "h": 240
         }
@@ -724,7 +732,7 @@
         "type": "block",
         "position": {
           "x": 730,
-          "y": 1288,
+          "y": 1504,
           "w": 218,
           "h": 240
         }
@@ -734,7 +742,7 @@
         "type": "block",
         "position": {
           "x": 968,
-          "y": 1288,
+          "y": 1504,
           "w": 218,
           "h": 240
         }
@@ -744,7 +752,7 @@
         "type": "block",
         "position": {
           "x": 1206,
-          "y": 1288,
+          "y": 1504,
           "w": 218,
           "h": 240
         }
@@ -754,7 +762,7 @@
         "type": "block",
         "position": {
           "x": 16,
-          "y": 1544,
+          "y": 1760,
           "w": 1408,
           "h": 170
         }
