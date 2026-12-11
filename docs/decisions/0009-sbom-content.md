@@ -63,6 +63,8 @@
     * Since Syft 1.57, the SBOM says the image contains every entry that no package does. That one
       link is expected. A directory or link with any other relationship is kept, and fails the run.
     * The image's verification code is recomputed over the files it still contains.
+    * A link in wd2l's own directory fails the run. A wheel installs no links, so one there was
+      added after the install, and an import would follow it.
   * **The author and the generation context.** The author is the project
     (`Organization: wd2l project`), and Syft stays named as the tool. When it was made is
     recorded as CycloneDX's `post-build` lifecycle, and as SPDX's creation comment.
