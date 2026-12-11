@@ -57,8 +57,12 @@
     A file in wd2l's directory that `RECORD` doesn't list, a listed file that's missing, or a
     file whose hash differs fails the run. wd2l's package verification code is recomputed over
     its files.
-  * **Directories and links are dropped.** They have no SHA-256 and no relationships. One that
-    has a relationship is kept, and fails the run.
+  * **Directories and links are dropped** from the SPDX SBOM. They have no content to hash.
+    * SPDX doesn't say what an entry is, so the script reads that from Syft's own JSON of the same
+      scan. Any other entry without a SHA-256 fails the run.
+    * Since Syft 1.57, the SBOM says the image contains every entry that no package does. That one
+      link is expected. A directory or link with any other relationship is kept, and fails the run.
+    * The image's verification code is recomputed over the files it still contains.
   * **The author and the generation context.** The author is the project
     (`Organization: wd2l project`), and Syft stays named as the tool. When it was made is
     recorded as CycloneDX's `post-build` lifecycle, and as SPDX's creation comment.

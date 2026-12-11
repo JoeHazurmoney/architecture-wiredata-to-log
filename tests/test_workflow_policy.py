@@ -673,8 +673,19 @@ def test_the_image_sbom_names_the_image_lists_every_file_and_is_completed_before
                       r"oci-archive:/work/image/image\.oci\.tar[^\n]*\\\n[^\n]*", body).group(0)
     assert '--source-name ghcr.io/joehazurmoney/wd2l --source-version "$V"' in image
     enrich = body.index('python3 packaging/container/sbom_enrich.py --spdx sbom/wd2l.spdx.json '
-                        '--cdx sbom/wd2l.cdx.json --wheel "$WHEEL" --arch ${{ matrix.arch }}')
+                        '--cdx sbom/wd2l.cdx.json --syft image.syft.json --wheel "$WHEEL" --arch ${{ matrix.arch }}')
     assert body.index(image) < enrich < body.index("sbom_diff.py") < body.index("upload-artifact")
+
+
+def test_the_same_scan_records_what_each_entry_is_outside_the_released_sboms():
+    # #327: SPDX can't tell a directory from a file, so sbom_enrich.py reads Syft's own JSON of
+    # the same scan. It's a working file: sbom/ is uploaded, and it isn't in there.
+    for job in ("sbom", "ubi9-scan"):
+        body = jobs(read("image.yml"))[job]
+        image = re.search(r"packaging/ci/tool syft oci-archive:/work/image/image\.oci\.tar(?:.*\\\n)*.*",
+                          body).group(0)
+        assert "-o syft-json=/work/image.syft.json" in image, job
+        assert body.index(image) < body.index("--syft image.syft.json"), job
 
 
 def test_the_release_has_the_readable_sbom_of_both_platforms_listed_and_summed():

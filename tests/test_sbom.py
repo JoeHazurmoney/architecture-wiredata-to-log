@@ -1,5 +1,5 @@
 """The image SBOM's completion (packaging/container/sbom_enrich.py) and the readable report made
-from it (packaging/release/sbom_report.py), on documents shaped as Syft 1.54 writes them
+from it (packaging/release/sbom_report.py), on documents shaped as Syft 1.57 writes them
 (docs/decisions/0009-sbom-content.md)."""
 
 import base64
@@ -52,6 +52,11 @@ def spdx_file(name, data=None, sid=None):
             "copyrightText": "NOASSERTION", "comment": "layerID: sha256:" + "c" * 64}
 
 
+def code_over(files):
+    """SPDX 2.3, 7.9: the SHA-1 of the files' SHA-1s, sorted and joined."""
+    return sha("".join(sorted(f["checksums"][0]["checksumValue"] for f in files)).encode(), "sha1")
+
+
 def spdx_package(name, version, purl, sid):
     return {"name": name, "SPDXID": sid, "versionInfo": version, "supplier": "NOASSERTION",
             "downloadLocation": "NOASSERTION", "filesAnalyzed": True,
@@ -73,13 +78,37 @@ INSTALLED = {"wd2l/__pycache__/__init__.cpython-312.pyc": b"pyc-init",
              DIST + "/INSTALLER": b"pip\n", DIST + "/RECORD": b"the installed RECORD\n"}
 
 
+DIRECTORIES = ("usr/lib64", "usr/share/zoneinfo/right/US", SITE + "/wd2l", SITE + "/wd2l/__pycache__")
+LINKS = ("etc/os-release",)
+
+
+def syft_json(doc):
+    """Syft's own JSON of the same scan, which alone records what each entry is. Anything not
+    named above is a regular file."""
+    kinds = dict([(n, "Directory") for n in DIRECTORIES] + [(n, "SymbolicLink") for n in LINKS])
+    return {"files": [{"id": f["SPDXID"], "location": {"path": "/" + f["fileName"]},
+                       "metadata": {"type": kinds.get(f["fileName"], "RegularFile")}} for f in doc["files"]]}
+
+
+def holds(doc, owner, f):
+    doc["relationships"].append({"spdxElementId": owner, "relatedSpdxElement": f["SPDXID"],
+                                 "relationshipType": "CONTAINS"})
+
+
+def add_file(doc, f):
+    """A file no package claims: the image holds it, as Syft 1.57 records it."""
+    doc["files"].append(f)
+    holds(doc, ROOT, f)
+
+
 def syft_spdx():
     """Syft's SPDX of a small image: openssl-libs from the RPM database, wd2l from its dist-info
-    with only its launcher linked, the RPM database in no package, and one directory."""
+    with only its launcher linked, and directories, a link and the RPM database in no package.
+    The image holds each entry no package does, and has a verification code over them."""
     files = [spdx_file("usr/bin/wd2l-sender", b"#!/usr/bin/python3\n"),
              spdx_file("usr/lib64/libssl.so.3", b"\x7fELF ssl"),
-             spdx_file("usr/lib/sysimage/rpm/rpmdb.sqlite", b"SQLite format 3"),
-             spdx_file("usr/lib64")]
+             spdx_file("usr/lib/sysimage/rpm/rpmdb.sqlite", b"SQLite format 3")]
+    files += [spdx_file(n) for n in DIRECTORIES + LINKS]
     files += [spdx_file(SITE + "/" + n, d) for n, d in list(SOURCES.items()) + list(INSTALLED.items())]
     ids = {f["fileName"]: f["SPDXID"] for f in files}
     root = {"name": "ghcr.io/joehazurmoney/wd2l", "SPDXID": ROOT, "versionInfo": "9.9.0",
@@ -98,11 +127,17 @@ def syft_spdx():
              "relationshipType": "OTHER", "comment": evident},
             {"spdxElementId": WD2L, "relatedSpdxElement": ids[SITE + "/" + DIST + "/METADATA"],
              "relationshipType": "OTHER", "comment": evident}]
+    packaged = {r["relatedSpdxElement"] for r in rels if r["relationshipType"] == "CONTAINS"}
+    loose = [f for f in files if f["SPDXID"] not in packaged]
+    rels += [{"spdxElementId": ROOT, "relatedSpdxElement": f["SPDXID"], "relationshipType": "CONTAINS"}
+             for f in loose]
+    root["filesAnalyzed"] = True
+    root["packageVerificationCode"] = {"packageVerificationCodeValue": code_over(loose)}
     return {"spdxVersion": "SPDX-2.3", "dataLicense": "CC0-1.0", "SPDXID": "SPDXRef-DOCUMENT",
             "name": "ghcr.io/joehazurmoney/wd2l",
             "documentNamespace": "https://anchore.com/syft/image/ghcr.io/joehazurmoney/wd2l-7bd83ef8",
             "creationInfo": {"licenseListVersion": "3.29", "created": "2026-10-18T01:10:35Z",
-                             "creators": ["Organization: Anchore, Inc", "Tool: syft-1.54.1"]},
+                             "creators": ["Organization: Anchore, Inc", "Tool: syft-1.57.2"]},
             "packages": [spdx_package("openssl-libs", "1:3.5.9-0.3.hum1", SSL_PURL, SSL),
                          spdx_package("wd2l", "9.9.0", "pkg:pypi/wd2l@9.9.0", WD2L), root],
             "files": files, "hasExtractedLicensingInfos": [], "relationships": rels}
@@ -113,7 +148,7 @@ def syft_cdx(os_name="hummingbird"):
             "specVersion": "1.7", "serialNumber": "urn:uuid:7bd83ef8", "version": 1,
             "metadata": {"timestamp": "2026-10-18T01:10:35Z",
                          "tools": {"components": [{"type": "application", "author": "anchore",
-                                                   "name": "syft", "version": "1.54.1"}]},
+                                                   "name": "syft", "version": "1.57.2"}]},
                          "component": {"bom-ref": "c0", "type": "container",
                                        "name": "ghcr.io/joehazurmoney/wd2l", "version": "9.9.0"}},
             "components": [{"bom-ref": SSL_PURL, "type": "library", "name": "openssl-libs",
@@ -127,10 +162,15 @@ def syft_cdx(os_name="hummingbird"):
             "dependencies": []}
 
 
+def complete(doc, dist_info, rec, **kwargs):
+    types = en.entry_types(syft_json(doc))
+    return en.complete_spdx(doc, types, dist_info, rec, "amd64", REPO_URL, **kwargs)
+
+
 def enrich(tmp_path, doc=None, sources=SOURCES):
     doc = syft_spdx() if doc is None else doc
     dist_info, rec = en.record(make_wheel(tmp_path / "wd2l-9.9.0-py3-none-any.whl", sources))
-    done, gaps = en.complete_spdx(doc, dist_info, rec, "amd64", REPO_URL)
+    done, gaps = complete(doc, dist_info, rec)
     return doc, done, gaps
 
 
@@ -174,6 +214,8 @@ def with_rpm_installed_python(doc, owned_by_rpm=True):
     metadata Syft reads and records as the evidence for it."""
     meta = spdx_file("usr/lib/python3.9/site-packages/requests-2.25.1.dist-info/METADATA", b"Name: requests\n")
     doc["files"].append(meta)
+    if not owned_by_rpm:
+        holds(doc, ROOT, meta)
     doc["packages"] += [spdx_package("requests", "2.25.1", REQ_PURL, "SPDXRef-Package-python-requests"),
                         spdx_package("python3-requests", "2.25.1-10.el9", REQ_RPM_PURL, "SPDXRef-Package-rpm-req")]
     doc["relationships"].append({"spdxElementId": "SPDXRef-Package-python-requests", "relatedSpdxElement": meta["SPDXID"],
@@ -263,14 +305,14 @@ def test_a_record_file_missing_from_the_image_is_a_gap(tmp_path):
 @pytest.mark.parametrize("extra", ["wd2l/added.py", "wd2l/__pycache__/added.cpython-312.pyc"])
 def test_a_file_in_wd2l_s_directory_that_its_record_doesnt_list_is_a_gap(tmp_path, extra):
     doc = syft_spdx()
-    doc["files"].append(spdx_file(SITE + "/" + extra, b"planted"))
+    add_file(doc, spdx_file(SITE + "/" + extra, b"planted"))
     _, _, gaps = enrich(tmp_path, doc)
     assert gaps == ["in wd2l's directory but not in its RECORD: /%s/%s" % (SITE, extra)]
 
 
 def test_another_package_beside_wd2l_in_site_packages_is_left_alone(tmp_path):
     doc = syft_spdx()
-    doc["files"].append(spdx_file(SITE + "/other/__init__.py", b"other"))
+    add_file(doc, spdx_file(SITE + "/other/__init__.py", b"other"))
     _, _, gaps = enrich(tmp_path, doc)
     assert gaps == []
     assert SITE + "/other/__init__.py" not in contained(doc, WD2L)
@@ -283,29 +325,83 @@ def test_wd2l_or_its_record_missing_is_a_gap(tmp_path):
     assert gaps == ["wd2l or its RECORD is not in the SBOM"]
 
 
-def test_entries_without_a_sha256_are_dropped(tmp_path):
+def test_directories_and_links_the_image_holds_are_dropped(tmp_path):
+    # #327: Syft 1.57 records the image as holding every entry no package does, these too.
+    gone = {f["SPDXID"] for f in syft_spdx()["files"] if f["fileName"] in DIRECTORIES + LINKS}
     doc, done, gaps = enrich(tmp_path)
-    assert "usr/lib64" not in by_name(doc)
-    assert "dropped 1 entries without a SHA-256 (directories and links)" in done
+    assert gaps == []
+    assert not set(by_name(doc)) & set(DIRECTORIES + LINKS)
+    assert "dropped 5 entries without a SHA-256 (directories and links)" in done
     assert all(any(c["algorithm"] == "SHA256" for c in f["checksums"]) for f in doc["files"])
+    named = {r["spdxElementId"] for r in doc["relationships"]} | {r["relatedSpdxElement"] for r in doc["relationships"]}
+    assert not named & gone                       # nothing points at an entry that isn't there
 
 
-def test_an_entry_without_a_sha256_that_has_a_relationship_is_kept_and_is_a_gap(tmp_path):
+@pytest.mark.parametrize("owner", [ROOT, SSL, None])
+def test_a_real_file_without_a_sha256_is_a_gap_whoever_holds_it(tmp_path, owner):
     doc = syft_spdx()
-    d = by_name(doc)["usr/lib64"]
-    doc["relationships"].append({"spdxElementId": SSL, "relatedSpdxElement": d["SPDXID"],
-                                 "relationshipType": "CONTAINS"})
+    f = spdx_file("etc/unhashed")
+    doc["files"].append(f)
+    if owner:
+        holds(doc, owner, f)
     _, _, gaps = enrich(tmp_path, doc)
-    assert "usr/lib64" in by_name(doc)
-    assert gaps == ["a file without a SHA-256 has relationships: usr/lib64"]
+    assert gaps == ["a file without a SHA-256: etc/unhashed"]
+    assert "etc/unhashed" in by_name(doc)
+
+
+def test_a_real_file_without_a_sha256_in_wd2l_s_directory_is_both_gaps(tmp_path):
+    doc = syft_spdx()
+    add_file(doc, spdx_file(SITE + "/wd2l/added.py"))
+    _, _, gaps = enrich(tmp_path, doc)
+    assert gaps == ["a file without a SHA-256: %s/wd2l/added.py" % SITE,
+                    "in wd2l's directory but not in its RECORD: /%s/wd2l/added.py" % SITE]
+
+
+def test_an_entry_syft_s_json_does_not_name_is_not_taken_for_a_directory(tmp_path):
+    dist_info, rec = en.record(make_wheel(tmp_path / "wd2l-9.9.0-py3-none-any.whl"))
+    doc = syft_spdx()
+    types = en.entry_types(syft_json(doc))
+    del types["usr/lib64"]
+    _, gaps = en.complete_spdx(doc, types, dist_info, rec, "amd64", REPO_URL)
+    assert gaps == ["a file without a SHA-256: usr/lib64"]
+
+
+@pytest.mark.parametrize("name", ["usr/lib64", "etc/os-release"])
+@pytest.mark.parametrize("relationship", ["CONTAINS", "OTHER"])
+def test_a_directory_or_link_with_a_relationship_besides_the_image_s_is_a_gap(tmp_path, name, relationship):
+    doc = syft_spdx()
+    doc["relationships"].append({"spdxElementId": SSL, "relatedSpdxElement": by_name(doc)[name]["SPDXID"],
+                                 "relationshipType": relationship})
+    _, _, gaps = enrich(tmp_path, doc)
+    assert name in by_name(doc)
+    assert gaps == ["a directory or link has a relationship of its own: " + name]
+
+
+def test_the_image_s_verification_code_covers_the_files_it_still_holds(tmp_path):
+    # Syft's code counted the dropped entries too.
+    doc, _, _ = enrich(tmp_path)
+    names = contained(doc, ROOT)
+    assert names and not set(names) & set(DIRECTORIES + LINKS)
+    assert package(doc, ROOT)["packageVerificationCode"] == {
+        "packageVerificationCodeValue": code_over([by_name(doc)[n] for n in names])}
+
+
+def test_an_image_left_holding_no_files_has_no_verification_code(tmp_path):
+    doc = syft_spdx()
+    dirs = {f["SPDXID"] for f in doc["files"] if f["fileName"] in DIRECTORIES + LINKS}
+    doc["relationships"] = [r for r in doc["relationships"]
+                            if r["spdxElementId"] != ROOT or r["relatedSpdxElement"] in dirs]
+    doc, _, _ = enrich(tmp_path, doc)
+    assert "packageVerificationCode" not in package(doc, ROOT)
+    assert package(doc, ROOT)["filesAnalyzed"] is False
 
 
 def test_the_author_tool_and_generation_context(tmp_path):
     doc, _, _ = enrich(tmp_path)
     info = doc["creationInfo"]
-    assert info["creators"] == ["Organization: wd2l project", "Tool: syft-1.54.1"]
+    assert info["creators"] == ["Organization: wd2l project", "Tool: syft-1.57.2"]
     assert info["comment"] == ("Generated after the build (post-build), from the built container image for "
-                               "linux/amd64, by syft-1.54.1; completed by packaging/container/sbom_enrich.py.")
+                               "linux/amd64, by syft-1.57.2; completed by packaging/container/sbom_enrich.py.")
     assert info["created"] == "2026-10-18T01:10:35Z"
 
 
@@ -328,9 +424,9 @@ def test_completing_twice_changes_nothing_more(tmp_path):
     assert "wd2l: 8 files (0 newly linked; every RECORD hash checked)" in done
 
 
-def test_files_in_no_package_are_counted(tmp_path):
+def test_files_in_no_component_are_counted(tmp_path):
     _, done, _ = enrich(tmp_path)
-    assert done[-1] == "10 files, 1 of them in no package"           # the RPM database
+    assert done[-1] == "10 files, 1 of them in no component"         # the RPM database: only the image's
 
 
 # --- Enrichment: CycloneDX ---
@@ -372,7 +468,9 @@ def write_json(path, doc):
 def run_enrich(tmp_path, spdx, cdx, *extra):
     wheel = make_wheel(tmp_path / "wd2l-9.9.0-py3-none-any.whl")
     s, c = write_json(tmp_path / "s.json", spdx), write_json(tmp_path / "c.json", cdx)
-    rc = en.main(["--spdx", s, "--cdx", c, "--wheel", wheel, "--arch", "amd64", "--repo-url", REPO_URL] + list(extra))
+    y = write_json(tmp_path / "y.json", syft_json(spdx))
+    rc = en.main(["--spdx", s, "--cdx", c, "--syft", y, "--wheel", wheel, "--arch", "amd64",
+                  "--repo-url", REPO_URL] + list(extra))
     return rc, json.loads((tmp_path / "s.json").read_text()), json.loads((tmp_path / "c.json").read_text())
 
 
@@ -466,7 +564,7 @@ def report_inputs(tmp_path, name="amd64", spdx=None):
     """An enriched SPDX and CycloneDX pair, written as the release names them."""
     doc = syft_spdx() if spdx is None else spdx
     dist_info, rec = en.record(make_wheel(tmp_path / "wd2l-9.9.0-py3-none-any.whl"))
-    en.complete_spdx(doc, dist_info, rec, "amd64", REPO_URL)
+    complete(doc, dist_info, rec)
     cdx = syft_cdx()
     en.complete_cdx(cdx)
     return (write_json(tmp_path / ("wd2l-9.9.0-image-%s.spdx.json" % name), doc),
@@ -648,7 +746,7 @@ def test_the_field_check_counts_component_level_hashes(tmp_path):
     for p in doc["packages"]:
         p.pop("packageVerificationCode", None)
     dist_info, rec = en.record(make_wheel(tmp_path / "wd2l-9.9.0-py3-none-any.whl"))
-    en.complete_spdx(doc, dist_info, rec, "amd64", REPO_URL, rpms={}, wheel=("w.whl", "f" * 64))
+    complete(doc, dist_info, rec, rpms={}, wheel=("w.whl", "f" * 64))
     package(doc, WD2L).pop("packageVerificationCode")          # only the wheel's SHA-256 left
     s = write_json(tmp_path / "s.spdx.json", doc)
     c = write_json(tmp_path / "c.cdx.json", syft_cdx())
@@ -666,6 +764,8 @@ def test_a_file_in_two_components_is_counted_once(tmp_path):
     html = report(tmp_path, *one_view(tmp_path, spdx=doc))
     assert '<div class="tile"><b>10</b><span>files, each with a SHA-256</span></div>' in html
     assert "1 files belong to two components, and are listed under both." in html
+    # The image holding a file doesn't make it a component's.
+    assert '<div class="tile"><b>1</b><span>files in no component</span></div>' in html
 
 
 def test_wd2l_s_page_has_its_title_and_the_release_s_facts(tmp_path):
@@ -745,7 +845,7 @@ def provenance_view(tmp_path, base=BASE):
     """An image view whose SBOMs record the wheel's SHA-256 (sbom_enrich.py) and the base label."""
     doc = syft_spdx()
     dist_info, rec = en.record(make_wheel(tmp_path / WHEEL))
-    en.complete_spdx(doc, dist_info, rec, "amd64", REPO_URL, wheel=(WHEEL, WHEEL_SHA))
+    complete(doc, dist_info, rec, wheel=(WHEEL, WHEEL_SHA))
     cdx = syft_cdx()
     en.complete_cdx(cdx)
     cdx["metadata"]["properties"] = [{"name": BASE_LABEL, "value": "sha256:" + base}]
