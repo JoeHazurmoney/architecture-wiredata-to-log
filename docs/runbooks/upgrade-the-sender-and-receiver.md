@@ -11,8 +11,9 @@ status: draft
 **Run by:** the level 1 admin team. **Applies to:** sender and receiver, on container (Quadlet) and native RPM hosts.
 **Events at risk:** None if you follow the order. The prep steps restart nothing. The only downtime is the clean stop and start in step 7.
 **Proven:** steps 1 to 8 ran on 2026-12-10, from 1.4.0rc1 to 1.4.1rc2. They ran again on 2026-12-11, from 1.4.1rc2 to 1.5.0rc1.
-Both runs used containers: a pair and a single box.
-Native RPM hosts were not run. Nor were the rule 11 test, the single-box rules edit or step 9.
+Steps 1 to 9 ran on 2026-12-11, from 1.5.0rc1 to 1.5.0rc2. The dashboard was replaced over REST, not by the browser steps.
+All three runs used containers: a pair and a single box.
+Native RPM hosts were not run. Nor were the rule 11 test or the single-box rules edit.
 
 An upgrade has two halves. The first half needs no downtime: verify the release, install the packages and, on container hosts, load the image. Nothing restarts. The second half is the clean stop and start, in the order that loses nothing. A package upgrade does not restart wd2l, so the old code keeps running until you do the second half.
 If the release changed the SIEM content, step 9 installs it last.
@@ -224,6 +225,12 @@ index=enclave1 earliest=-15m
 
 A count of 0 is right. Delays should be at your site's usual values. [Measuring delays](../operations/operations.md#measuring-delays) says what is healthy. If events are waiting, see [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md) first.
 
+Note the time and fault status now, to compare in step 8. A host can have an alarm before you start.
+
+```
+index=wd2l sourcetype=wd2l:health type=health component=receiver earliest=-5m | table _time host time_status time_reason fault_status fault_detail
+```
+
 That runbook's [Before you start](stop-start-and-restart.md#before-you-start) asks you to mute three alerts. Do that first, because its numbered steps don't repeat it. It also says what to do if you can't.
 
 Then follow [Stop, start and restart the sender and receiver](stop-start-and-restart.md), steps 1 to 10, for the whole system. In short, hold the aggregator, stop the sender, stop the receiver, start the receiver, start the sender, release the aggregator.
@@ -270,9 +277,11 @@ index=enclave1 earliest=-<N>m | stats count by host
 * `delivered` growing, and every expected host in `index=enclave1`;
 * reconcile records that show `balanced`.
 
+A time alarm that was there before, with the same reason, isn't from the upgrade. Compare with your notes from step 7.
+
 The new run has no reconcile record until about an hour after step 7. Check it then, or at the next daily health check.
 
-**Stop if:** any of those fail. A rule 11 row needs the test below first.
+**Stop if:** any of those fail, apart from that earlier time alarm. A rule 11 row needs the test below first.
 
 **Rule 11** reads "the capture archive isn't being written". One false alarm is known, just after a receiver restart (issue #313). It is that false alarm only if all three are true:
 
@@ -294,13 +303,39 @@ The new files are on the receiver host, in `/usr/share/wd2l/splunk/`. The receiv
 
 For Splunk, as in the [receiver guide](../deployment/receiver.md#example-splunk):
 
-* `savedsearches.conf` holds the alerts and the daily report. Keep a copy of your old file first. Put your alert actions and index names into the new file. Then put it in your wd2l app, and restart Splunk.
-* `wd2l-health-dashboard.json` is the dashboard. Load it as [Building it in your SIEM](../operations/state-of-health.md#building-it-in-your-siem) shows. Then use the new one, not the old.
+* `savedsearches.conf` holds the alerts and the daily report.
+  1. Keep a copy of your old file.
+  2. Compare your old file with the old release's file. That is `deploy/receiver/splunk/savedsearches.conf` in the old source bundle:
+
+     ```bash
+     git clone wd2l-<old version>-source.bundle wd2l-old && git -C wd2l-old checkout v<old version>
+     ```
+
+  3. Carry over each difference you want into the new file. Examples are alert actions, index names and `disabled = 0` lines from muting.
+  4. Put the new file in `$SPLUNK_HOME/etc/apps/wd2l/local/`. Make Splunk's user its owner, with mode 600.
+  5. Restart Splunk.
+* `wd2l-health-dashboard.json` is the dashboard. Replace the old one in place. "Create new" would leave the old dashboard beside the new one.
+  1. Open `wd2l_state_of_health`.
+  2. Choose **Edit**, then **Source**.
+  3. Save a copy of the old source.
+  4. Paste the new file over the old source, and save.
+
+  If you have no dashboard yet, see [Building it in your SIEM](../operations/state-of-health.md#building-it-in-your-siem).
 * For any other file the notes name, compare it with yours first. Your `inputs.conf` holds your tokens, so never copy over it.
 
-> **Not yet proven.** The test SIEM got the new content through its REST API. These file steps have not been run. Call level 2 before you use them for the first time.
+A SIEM restart cuts the receiver off for a short time. Expect one `HEC unreachable` error in the receiver's log. Expect a brief rule 10 fault too. Both end when the SIEM is back.
 
-**You should see:** the new dashboard shows data. Each alert is enabled, with your actions on it.
+Then, on the receiver host, check that the spool is empty:
+
+```bash
+sudo find /var/lib/wd2l/spool -maxdepth 1 -name '*.ndjson' | wc -l     # 0
+```
+
+If it stays above 0, see [SIEM unreachable or spool growing](siem-unreachable-or-spool-growing.md).
+
+> **Not yet proven.** The dashboard's browser steps have not been run. The test SIEM got the new dashboard through its REST API. Call level 2 before you use those steps for the first time.
+
+**You should see:** the new dashboard shows data. Each alert is enabled, with your actions on it. The spool count is 0.
 **Stop if** you aren't allowed to change SIEM content. Ask your SIEM admin to do this step, and note it in the change record.
 
 ## Check it worked

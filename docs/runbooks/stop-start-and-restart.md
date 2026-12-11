@@ -189,7 +189,9 @@ The queue drains through the sender. Every minute, `journalctl -u wd2l-sender` s
 journalctl -u wd2l-sender --since -5min | grep last_seq
 ```
 
-**You should see:** `last_seq` rising on each line.
+The output can also show lines from the old run. Look only at lines after the sender's new start. That is the time of the `boot` line from step 7.
+
+**You should see:** `last_seq` rising on each of those lines. It can be lower than the old run's last number.
 
 With an aggregator in front of rsyslog, check that the aggregator's queue drains too. Events keep their own time, so they arrive late, not lost.
 
