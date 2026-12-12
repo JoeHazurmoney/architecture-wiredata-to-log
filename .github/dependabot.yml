@@ -1,4 +1,7 @@
 version: 2
+# Paused (#364, 2026-12-11): the proof of concept is on hold, so every entry has
+# open-pull-requests-limit: 0 and opens no version-update PRs. To resume, delete those lines.
+# Security-update PRs are a repository setting, also off. Dependabot alerts stay on.
 updates:
   # Base image digests (packaging/container/Containerfile) and CI tool digests
   # (packaging/ci/tools.Containerfile). Each PR runs the whole image pipeline.
@@ -7,6 +10,7 @@ updates:
     directories: ["/packaging/container", "/packaging/ci"]
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0   # paused (#364)
     commit-message:
       prefix: "build"
       include: "scope"
@@ -23,6 +27,7 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0   # paused (#364)
     commit-message:
       prefix: "build"
       include: "scope"
@@ -31,6 +36,7 @@ updates:
     directory: "/packaging/release"
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0   # paused (#364)
     commit-message:
       prefix: "build"
       include: "scope"
@@ -43,6 +49,7 @@ updates:
     directory: "/packaging/build-tools"
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0   # paused (#364)
     commit-message:
       prefix: "build"
       include: "scope"
@@ -51,6 +58,7 @@ updates:
     directory: "/packaging/ci"
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0   # paused (#364)
     commit-message:
       prefix: "build"
       include: "scope"
@@ -60,6 +68,7 @@ updates:
     directory: "/packaging/ci-py39"
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0   # paused (#364)
     commit-message:
       prefix: "build"
       include: "scope"

@@ -582,6 +582,7 @@ The parameters (tools, rigor, acceptance criteria) haven't been set by the custo
   * tool options in the workflows and scripts themselves;
   * changes to the process or tools made only through `main`'s rules.
 * **(b) Review:** Dependabot and the pins review the tools each week. The security owner sets the requirements.
+  Dependabot's PRs are paused since 2026-12-11 (#364): the pins are then reviewed by hand before each release.
 
 **Evidence:** [releasing.md](releasing.md), [`tools.Containerfile`](../../packaging/ci/tools.Containerfile), [ADR-0008](../decisions/0008-release-manifest.md).
 
@@ -718,7 +719,7 @@ Installing updates on the site's hosts is the customer's ([planned-downtime.md](
 
 **How wd2l meets it:**
 * **Shipped images:** `image-rescan` checks the latest two final releases each month against fresh vulnerability data, and opens an issue for each one that needs a fix.
-* **Pins:** Dependabot checks every pin each week.
+* **Pins:** Dependabot checks every pin each week. Its PRs are paused since 2026-12-11 (#364), while the proof of concept is on hold. `pin-check` still runs weekly.
 
 Whether the site's hosts run the latest release is the customer's to check.
 

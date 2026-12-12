@@ -329,7 +329,8 @@ names as served.
     a review ([Security review](#security-review)).
   * **Actions:** every action must be pinned to a commit SHA, and a PR from any outside
     contributor waits for approval before its workflows run (they never get secrets).
-  * **Secret scanning** with push protection, and Dependabot alerts and security updates.
+  * **Secret scanning** with push protection, and Dependabot alerts. Dependabot security updates
+    are off while its PRs are paused (#364); see [When to move them](#when-to-move-them).
 
   `release.yml` also refuses a tag whose commit isn't on `main`.
 * **Immutable releases.** On (Settings, General, Releases).
@@ -543,6 +544,13 @@ a pin. The pins differ in what they reach:
 | Actions | `.github/workflows/`, by commit SHA | Run the pipeline, including the jobs that hold the signing key |
 
 ### When to move them
+
+> **Paused since 2026-12-11 (#364).** The proof of concept is on hold, so Dependabot opens no
+> PRs. Every entry in `dependabot.yml` has `open-pull-requests-limit: 0`, and the repository's
+> Dependabot security updates are off. Alerts are still on. `pin-check` still runs weekly and the
+> rescan monthly, so a retired digest or a new finding still shows. To resume, delete the
+> `open-pull-requests-limit: 0` lines, and turn security updates back on in the repository's
+> settings. Until then, move pins by hand before a release ([How to move them](#how-to-move-them)).
 
 * **Weekly.** Dependabot opens a PR for each pin with a newer digest or version. Merge each one
   when its pipeline is green, including a new base with no security fix in it: small, regular
