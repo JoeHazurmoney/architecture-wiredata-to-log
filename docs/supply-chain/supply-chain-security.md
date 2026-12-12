@@ -208,7 +208,7 @@ digest or hash, and the release manifest lists them.
 |---|---|
 | Access controls | Rulesets on `main` and `v*` tags; the `release` environment with a required reviewer; read-only default token; a fork's PR runs only after approval ([releasing.md, one-time setup](releasing.md#one-time-setup)) |
 | Cryptographic secrets | One key, in the `release` environment only; rotation and compromise steps in [ADR-0006](../decisions/0006-release-artifacts-and-signing.md#key-management). See gaps G4 and G12 |
-| Frequent updates | Dependabot each week for base images, tool images, actions and pip pins; pin-check each week |
+| Frequent updates | Dependabot each week for base images, tool images, actions and pip pins (its PRs paused since 2026-12-11, #364); pin-check each week |
 | Fixing known vulnerabilities | Two scanners on every PR and release, a human review gate, a monthly rescan of shipped images, and 7 days (Critical) and 30 days (High) to a patch release ([releasing.md](releasing.md#when-to-move-them)) |
 
 ### Verification: what a consumer pins
