@@ -1,7 +1,7 @@
 # Pinned CI tool images. Never built: packaging/ci/tool runs a stage by name, and Dependabot
 # (.github/dependabot.yml) proposes new digests. Re-pin by hand with:
 #   packaging/ci/pin-images.sh packaging/ci/tools.Containerfile
-FROM registry.access.redhat.com/hi/cosign:3@sha256:b093a3ec46fab423d25333ca1a9466ccf21799c94008eaf1b9fdbd23e7ee25a2 AS cosign
+FROM registry.access.redhat.com/hi/cosign:3@sha256:14bd0eebd226db56935db528e7fac6e014f23b2f58c47c88a6737bfceeed9576 AS cosign
 FROM registry.access.redhat.com/hi/grype:0.122@sha256:0fc1e0fc94d38fa75894c2f103f52146f560aab7eb304386fe25fa2c52b6d215 AS grype
 FROM registry.access.redhat.com/hi/oras:1.4@sha256:de4ff632d791a25c949f562d2ec02f777e218b4d56054e2934e4e5cf49db49af AS oras
 FROM docker.io/anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a AS syft
