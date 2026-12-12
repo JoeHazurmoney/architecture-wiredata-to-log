@@ -9,7 +9,7 @@ export MSYS_NO_PATHCONV=1
 cd "$(git rev-parse --show-toplevel)"
 
 IMAGE="wd2l-deck:local"
-VAULT_SHOTS="${VAULT_SHOTS:-$HOME/OneDrive/Documents/obsidian/architecture - wiredata-to-log/screenshots/show-and-tell}"
+VAULT_SHOTS="${VAULT_SHOTS:-$HOME/Documents/obsidian/architecture - wiredata-to-log/screenshots/show-and-tell}"
 
 rebuild=0
 if [ "${1:-}" = "--rebuild" ]; then
